@@ -39,13 +39,28 @@ class AdminController extends AbstractController
         $actionsByDay = $this->userActionRepository->getActionsByDay(30);
         $mostActiveUsers = $this->userActionRepository->getMostActiveUsers(5);
         $totalActions = $this->userActionRepository->getTotalActions();
-        $recentActions = $this->userActionRepository->getRecentGlobalActions(10);
         $totalUsers = $this->userRepository->count([]);
+
+        $actionTypeLabels = [
+            'folder_create' => 'Création de dossier',
+            'file_upload' => 'Upload de fichier',
+            'file_move' => 'Déplacement de fichier',
+            'file_rename' => 'Renommage de fichier',
+            'file_delete' => 'Suppression de fichier',
+            'folder_delete' => 'Suppression de dossier',
+            'folder_rename' => 'Renommage de dossier',
+            'folder_move' => 'Déplacement de dossier',
+            'permission_change' => 'Changement de permissions',
+        ];
+        $translatedLabels = array_map(
+            static fn (string $key) => $actionTypeLabels[$key] ?? $key,
+            array_keys($globalActionStats)
+        );
 
         // Création du graphique en camembert pour les types d'actions
         $actionTypesChart = $this->chartBuilder->createChart(Chart::TYPE_PIE);
         $actionTypesChart->setData([
-            'labels' => array_keys($globalActionStats),
+            'labels' => $translatedLabels,
             'datasets' => [
                 [
                     'label' => 'Actions par type',
@@ -125,7 +140,6 @@ class AdminController extends AbstractController
             'daily_activity_chart' => $dailyActivityChart,
             'active_users_chart' => $activeUsersChart,
             'total_actions' => $totalActions,
-            'recent_actions' => $recentActions,
             'total_users' => $totalUsers,
         ]);
     }
