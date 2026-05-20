@@ -68,8 +68,8 @@
                         <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Évolution du nombre d'actions par jour</p>
                     </div>
                     <div class="p-4 md:p-6">
-                        <div style="height: 300px;">
-                            {{ render_chart(daily_activity_chart, {'responsive': true, 'maintainAspectRatio': false}) }}
+                        <div style="height: 300px; position: relative;">
+                            {{ render_chart(daily_activity_chart) }}
                         </div>
                     </div>
                 </div>
@@ -83,8 +83,8 @@
                         <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Top 5 des utilisateurs par nombre d'actions</p>
                     </div>
                     <div class="p-4 md:p-6">
-                        <div style="height: 300px;">
-                            {{ render_chart(active_users_chart, {'responsive': true, 'maintainAspectRatio': false}) }}
+                        <div style="height: 300px; position: relative;">
+                            {{ render_chart(active_users_chart) }}
                         </div>
                     </div>
                 </div>

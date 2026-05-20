@@ -106,6 +106,7 @@ class AdminController extends AbstractController
         ]);
         $dailyActivityChart->setOptions([
             'responsive' => true,
+            'maintainAspectRatio' => false,
             'scales' => [
                 'y' => [
                     'beginAtZero' => true,
@@ -128,6 +129,7 @@ class AdminController extends AbstractController
         ]);
         $activeUsersChart->setOptions([
             'responsive' => true,
+            'maintainAspectRatio' => false,
             'scales' => [
                 'y' => [
                     'beginAtZero' => true,
