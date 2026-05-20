@@ -22,6 +22,10 @@ security:
                 enable_csrf: true
                 default_target_path: app_files_index
                 always_use_default_target_path: true
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 604800 # 7 jours
+                always_remember_me: true
             logout:
                 path: app_logout
                 # where to redirect after logout
