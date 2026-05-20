@@ -1,5 +1,7 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
+    assets:
+        base_path: '/%env(BASE_PREFIX)%'
     secret: '%env(APP_SECRET)%'
     form: { csrf_protection: { token_id: 'submit' } }
     csrf_protection:
