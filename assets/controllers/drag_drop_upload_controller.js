@@ -313,14 +313,14 @@ export default class extends Controller {
         // Afficher le résultat et recharger après fermeture de la modale
         if (failedCount > 0) {
             this.showResultModal(
-                `${uploadedCount} fichier(s) uploadé(s) avec succès, mais ${failedCount} échec(s).`,
-                'Upload terminé avec des erreurs',
+                `${uploadedCount} fichier(s) téléversé(s) avec succès, mais ${failedCount} échec(s).`,
+                'Téléversement terminé avec des erreurs',
                 'warning'
             )
         } else if (uploadedCount > 0) {
             this.showResultModal(
-                `${uploadedCount} fichier(s) uploadé(s) avec succès.`,
-                'Upload terminé',
+                `${uploadedCount} fichier(s) téléversé(s) avec succès.`,
+                'Téléversement terminé',
                 'success'
             )
         } else {
@@ -411,7 +411,7 @@ export default class extends Controller {
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
                     <div>
-                        <p class="text-lg font-medium text-gray-900 dark:text-white">Upload en cours...</p>
+                        <p class="text-lg font-medium text-gray-900 dark:text-white">Téléversement en cours...</p>
                         <p class="text-sm text-gray-500 dark:text-gray-400" id="upload-progress">0 / ${fileCount} fichier(s)</p>
                     </div>
                 </div>

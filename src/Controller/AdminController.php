@@ -43,7 +43,7 @@ class AdminController extends AbstractController
 
         $actionTypeLabels = [
             'folder_create' => 'Création de dossier',
-            'file_upload' => 'Upload de fichier',
+            'file_upload' => 'Téléversement de fichier',
             'file_move' => 'Déplacement de fichier',
             'file_rename' => 'Renommage de fichier',
             'file_delete' => 'Suppression de fichier',
