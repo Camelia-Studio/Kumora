@@ -1,10 +1,9 @@
+{# Pages publiques (« vitrine »). Pages internes : base_backoffice.html.twig. #}
 <!DOCTYPE html>
-<html lang="fr" class="bg-white dark:bg-gray-800 dark:text-white">
+<html lang="fr">
     <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include 'partials/head.html.twig' %}
         <title>Kumora - {% block title %}Accueil{% endblock %}</title>
-        <link rel="icon" href="{{ asset('images/favicon.ico') }}">
         {% block stylesheets %}
         {% endblock %}
 
@@ -12,15 +11,9 @@
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
     </head>
-    <body data-turbo="false" class="flex flex-col min-h-screen">
-        {% block baseBody %}
-            {% include "partials/navbar.html.twig" %}
-            <div class="flex-1">
-                {% include "partials/alerts.html.twig" %}
-                {% block body %}{% endblock %}
-            </div>
-            {% include "partials/footer.html.twig" %}
-        {% endblock %}
-        {% include "partials/modals.html.twig" %}
+    <body>
+        {% include 'partials/header.html.twig' %}
+        {% block body %}{% endblock %}
+        {% include 'partials/footer.html.twig' %}
     </body>
 </html>

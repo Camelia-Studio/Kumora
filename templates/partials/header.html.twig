@@ -1,0 +1,67 @@
+{% set current_route = app.current_route ?? '' %}
+{% set logged_in = is_granted('ROLE_USER') %}
+
+<nav class="navbar" aria-label="Navigation principale">
+    <a href="{{ path('app_home') }}" class="brand">
+        <img src="{{ asset('images/logo-kumora.png') }}" alt="" class="brand-mark">
+        <span class="brand-text">
+            <span class="brand-name">Kumora</span>
+            <span class="brand-sub">Camélia Studio</span>
+        </span>
+    </a>
+
+    <div class="nav-links">
+        <a href="{{ path('app_home') }}"{% if current_route == 'app_home' %} aria-current="page"{% endif %}>Accueil</a>
+        <a href="{{ get_env('CAMELIA_URL') }}" target="_blank" rel="noopener noreferrer">Camélia Studio</a>
+        <a href="{{ get_env('TSUBAKIMONO_URL') }}" target="_blank" rel="noopener noreferrer">Tsubakimono</a>
+        <a href="{{ get_env('DISCORD_URL') }}" target="_blank" rel="noopener noreferrer">Discord</a>
+    </div>
+
+    <div class="nav-end">
+        <div class="nav-actions">
+            {% if is_granted('ROLE_ADMIN') %}
+                <a href="{{ path('app_admin_index') }}" class="btn btn-light">Administration</a>
+            {% endif %}
+            {% if logged_in %}
+                <a href="{{ path('app_files_index') }}" class="btn btn-dark">Mon espace</a>
+            {% else %}
+                <a href="{{ path('app_login') }}" class="btn btn-dark">Se connecter</a>
+            {% endif %}
+        </div>
+
+        {% include 'partials/theme_toggle.html.twig' with {class: 'theme-toggle'} only %}
+
+        <button type="button" class="nav-toggle" id="navToggle" aria-controls="mobileMenu" aria-expanded="false">
+            <span class="sr-only">Ouvrir le menu</span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+        </button>
+    </div>
+</nav>
+
+<div class="mobile-backdrop" id="mobileBackdrop"></div>
+<aside class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <div class="mobile-menu-head">
+        <span class="brand mobile-brand">
+            <img src="{{ asset('images/logo-kumora.png') }}" alt="" class="brand-mark">
+            <span class="brand-text">
+                <span class="brand-name">Kumora</span>
+            </span>
+        </span>
+        <button type="button" class="mobile-close" id="mobileClose">
+            <span class="sr-only">Fermer le menu</span><span aria-hidden="true">×</span>
+        </button>
+    </div>
+    <a href="{{ path('app_home') }}" class="mobile-link">Accueil</a>
+    <a href="{{ get_env('CAMELIA_URL') }}" class="mobile-link" target="_blank" rel="noopener noreferrer">Camélia Studio</a>
+    <a href="{{ get_env('TSUBAKIMONO_URL') }}" class="mobile-link" target="_blank" rel="noopener noreferrer">Tsubakimono</a>
+    <a href="{{ get_env('DISCORD_URL') }}" class="mobile-link" target="_blank" rel="noopener noreferrer">Discord</a>
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_admin_index') }}" class="mobile-link">Administration</a>
+    {% endif %}
+    {% if logged_in %}
+        <a href="{{ path('app_files_index') }}" class="mobile-link mobile-link-accent">Mon espace</a>
+    {% else %}
+        <a href="{{ path('app_login') }}" class="mobile-link mobile-link-accent">Se connecter</a>
+    {% endif %}
+</aside>

@@ -13,7 +13,7 @@ use App\Form\PasswordFormType;
 use App\Repository\UserActionRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -26,7 +26,7 @@ class ProfileController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly UserActionRepository $userActionRepository,
-        #[Autowire('%kernel.project_dir%')] private readonly string $projectDir,
+        private readonly string $dataDir,
     ) {
     }
 
@@ -118,7 +118,27 @@ class ProfileController extends AbstractController
         ]);
     }
 
-    #[Route('/profile/edit/avatar', name: 'app_profile_avatar_edit', methods: ['GET', 'POST'])]
+    /**
+     * Image de profil de l'utilisateur connecté. Les liens ajoutent un paramètre v, qui change avec
+     * le fichier, pour que le navigateur n'affiche pas l'ancienne image.
+     */
+    #[Route('/profile/avatar', name: 'app_profile_avatar', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function avatar(): BinaryFileResponse
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $filename = $user->getAvatarFilename();
+        $path = $this->dataDir . '/avatars/' . $filename;
+        if (null === $filename || !is_file($path)) {
+            throw $this->createNotFoundException();
+        }
+
+        return new BinaryFileResponse($path, headers: ['X-Content-Type-Options' => 'nosniff'], public: false);
+    }
+
+    #[Route('/profile/edit/avatar',name: 'app_profile_avatar_edit', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_USER')]
     public function editAvatar(Request $request): Response
     {
@@ -133,14 +153,14 @@ class ProfileController extends AbstractController
 
             $oldFilename = $user->getAvatarFilename();
             if (null !== $oldFilename) {
-                $oldPath = $this->projectDir . '/public/uploads/avatars/' . $oldFilename;
+                $oldPath = $this->dataDir . '/avatars/' . $oldFilename;
                 if (file_exists($oldPath)) {
                     unlink($oldPath);
                 }
             }
 
             $newFilename = uniqid() . '.' . $avatarFile->guessExtension();
-            $avatarFile->move($this->projectDir . '/public/uploads/avatars/', $newFilename);
+            $avatarFile->move($this->dataDir . '/avatars/', $newFilename);
 
             $user->setAvatarFilename($newFilename);
             $this->entityManager->flush();
@@ -171,7 +191,7 @@ class ProfileController extends AbstractController
 
         $filename = $user->getAvatarFilename();
         if (null !== $filename) {
-            $path = $this->projectDir . '/public/uploads/avatars/' . $filename;
+            $path = $this->dataDir . '/avatars/' . $filename;
             if (file_exists($path)) {
                 unlink($path);
             }

@@ -39,7 +39,7 @@ class FilesController extends AbstractController
         private readonly AccessGroupRepository     $accessGroupRepository,
         private readonly Filesystem $filesystem,
         private readonly UserActionLogger $actionLogger,
-        private readonly string $projectDir,
+        private readonly string $dataDir,
     ) {
     }
     /**
@@ -491,7 +491,7 @@ class FilesController extends AbstractController
                     $filePath = $uniquePath;
                 }
 
-                $file->move($this->projectDir . '/uploads/' . $targetDir, $filename);
+                $file->move($this->dataDir . '/uploads/' . $targetDir, $filename);
 
                 // Log de l'action d'upload
                 $this->actionLogger->logFileUpload($filePath, $file);
@@ -626,12 +626,12 @@ class FilesController extends AbstractController
         }
 
         // Construire l'URL d'autocomplétion avec les chemins à exclure
-        $autocompleteUrl = null;
-        if (count($excludePaths) > 0) {
-            $autocompleteUrl = '/kumora/autocomplete/path/file?exclude=' . urlencode(json_encode($excludePaths, JSON_UNESCAPED_SLASHES));
-        }
-
-        $form = $this->createForm($formType, $newPath, null !== $autocompleteUrl ? ['autocomplete_url' => $autocompleteUrl] : []);
+        $form = $this->createForm($formType, $newPath, [
+            'suggestions_url' => $this->generateUrl('chemin_autocomplete', [
+                'type' => 'file',
+                'exclude' => json_encode($excludePaths, JSON_UNESCAPED_SLASHES),
+            ]),
+        ]);
 
         $form->handleRequest($request);
 
@@ -879,10 +879,11 @@ class FilesController extends AbstractController
         }
 
         // Construire l'URL d'autocomplétion avec les chemins à exclure
-        $autocompleteUrl = '/kumora/autocomplete/path/file?exclude=' . urlencode(json_encode($excludePaths, JSON_UNESCAPED_SLASHES));
-
         $form = $this->createForm(MoveFileType::class, null, [
-            'autocomplete_url' => $autocompleteUrl,
+            'suggestions_url' => $this->generateUrl('chemin_autocomplete', [
+                'type' => 'file',
+                'exclude' => json_encode($excludePaths, JSON_UNESCAPED_SLASHES),
+            ]),
         ]);
 
         $form->handleRequest($request);

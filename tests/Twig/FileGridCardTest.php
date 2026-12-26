@@ -74,8 +74,8 @@ final class FileGridCardTest extends KernelTestCase
             'atRoot' => $atRoot,
         ])->crawler();
 
-        $desktop = $crawler->filter('.pointer-events-auto > [title]')->each(static fn (Crawler $node): string => (string) $node->attr('title'));
-        $mobile = $crawler->filter('.lg\:hidden > button, .lg\:hidden > a')->each(static fn (Crawler $node): string => trim($node->text()));
+        $desktop = $crawler->filter('.bo-file-overlay > [title]')->each(static fn (Crawler $node): string => (string) $node->attr('title'));
+        $mobile = $crawler->filter('.bo-file-actions > button, .bo-file-actions > a')->each(static fn (Crawler $node): string => trim($node->text()));
 
         self::assertSame($expected, $desktop);
         self::assertSame(str_replace('Modifier les permissions', 'Permissions', $expected), $mobile);

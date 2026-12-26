@@ -1,31 +1,27 @@
-<div{{ attributes }} data-current-path="{{ path }}">
-    {# Bulk actions toolbar #}
+<div{{ attributes.defaults({class: 'bo-stack'}) }} data-current-path="{{ path }}">
+    {# Actions sur la sélection #}
     {% if selectedFiles|length > 0 %}
-        <div class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-blue-600 dark:bg-blue-700 text-white px-6 py-3 rounded-lg shadow-lg z-50 flex items-center gap-4">
-            <span class="font-medium">{{ selectedFiles|length }} élément(s) sélectionné(s)</span>
-            <div class="flex gap-2">
-                <form method="post" action="{{ path('app_files_bulk_move') }}" class="inline">
+        <div class="bo-selection">
+            <span>{{ selectedFiles|length }} élément(s) sélectionné(s)</span>
+            <div class="bo-form-actions">
+                <form method="post" action="{{ path('app_files_bulk_move') }}">
                     <input type="hidden" name="files" value="{{ selectedFiles|json_encode }}">
                     <input type="hidden" name="currentPath" value="{{ path }}">
-                    <button type="submit" class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-blue-600 bg-white hover:bg-gray-100 rounded-lg transition-colors">
-                        <twig:ux:icon name="mdi:file-move" class="w-4 h-4 mr-1.5" />
+                    <button type="submit" class="bo-btn bo-btn-ghost">
+                        <twig:ux:icon name="mdi:file-move" />
                         Déplacer
                     </button>
                 </form>
                 <form
                     method="post"
                     action="{{ path('app_files_bulk_delete') }}"
-                    class="inline"
                     id="bulkDeleteForm"
                     data-controller="bulk-delete"
                     data-bulk-delete-files-value="{{ selectedFiles|json_encode|e('html_attr') }}">
                     <input type="hidden" name="files" value="{{ selectedFiles|json_encode }}">
                     <input type="hidden" name="currentPath" value="{{ path }}">
-                    <button
-                        type="button"
-                        data-action="bulk-delete#confirmDelete"
-                        class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors">
-                        <twig:ux:icon name="fa6-solid:trash-can" class="w-4 h-4 mr-1.5" />
+                    <button type="button" data-action="bulk-delete#confirmDelete" class="bo-btn bo-btn-danger">
+                        <twig:ux:icon name="fa6-solid:trash-can" />
                         Supprimer
                     </button>
                 </form>
@@ -33,420 +29,226 @@
                     type="button"
                     data-action="live#action"
                     data-live-action-param="clearSelection"
-                    class="inline-flex items-center px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 rounded-lg transition-colors">
-                    <twig:ux:icon name="fa6-solid:xmark" class="w-4 h-4" />
+                    class="bo-icon-btn"
+                    title="Annuler la sélection">
+                    <twig:ux:icon name="fa6-solid:xmark" />
                 </button>
             </div>
         </div>
     {% endif %}
 
-    <div class="flex flex-col gap-4">
-        {# Search bar #}
-        <div class="relative">
-            <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                <twig:ux:icon name="fa6-solid:magnifying-glass" class="w-4 h-4 text-gray-500 dark:text-gray-400" />
-            </div>
-            <input
-                type="text"
+    <div class="bo-search">
+        <twig:ux:icon name="fa6-solid:magnifying-glass" class="bo-search-icon" />
+        <input
+            type="text"
+            data-model="search"
+            data-action="live#update"
+            value="{{ search }}"
+            placeholder="Rechercher un fichier ou dossier..."
+            aria-label="Rechercher un fichier ou dossier"
+            class="bo-input"
+        />
+        {% if search != '' %}
+            <button
+                type="button"
                 data-model="search"
+                data-value=""
                 data-action="live#update"
-                value="{{ search }}"
-                placeholder="Rechercher un fichier ou dossier..."
-                class="block w-full py-2.5 pl-10 pr-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-            />
-            {% if search != '' %}
-                <button
-                    type="button"
-                    data-model="search"
-                    data-value=""
-                    data-action="live#update"
-                    class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                    title="Effacer la recherche">
-                    <twig:ux:icon name="fa6-solid:xmark" class="w-5 h-5" />
-                </button>
-            {% endif %}
-        </div>
-
-        {# Action buttons #}
-        <div class="flex flex-col lg:flex-row lg:justify-between gap-2">
-            <div class="hidden lg:flex gap-2">
-                <button
-                    type="button"
-                    data-action="live#action"
-                    data-live-action-param="toggleViewMode"
-                    class="inline-flex items-center justify-center px-3 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-100 focus:ring-4 focus:ring-gray-200 rounded-lg dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600 focus:outline-none dark:focus:ring-gray-700 transition-colors"
-                    title="{{ viewMode == 'list' ? 'Affichage en grille' : 'Affichage en liste' }}">
-                    <twig:ux:icon name="{{ viewMode == 'list' ? 'fa6-solid:table-cells-large' : 'fa6-solid:table-list' }}" class="w-4 h-4" />
-                </button>
-            </div>
-            {% if this.parentDir == null or (this.parentDir != null and is_granted('file_write', this.parentDir)) %}
-                <div class="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
-                    {% if path != '' %}
-                        <button type="button"
-                                data-action="drag-drop-upload#triggerFileInput"
-                                class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:ring-4 focus:ring-green-300 rounded-lg dark:bg-green-600 dark:hover:bg-green-700 focus:outline-none dark:focus:ring-green-800 transition-colors w-full lg:w-auto">
-                            <twig:ux:icon name="fa6-solid:cloud-arrow-up" class="w-4 h-4 mr-2" />
-                            Téléverser
-                        </button>
-                    {% endif %}
-                    <a href="{{ path('app_files_create_directory', {
-                        base: path
-                    }) }}" class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 rounded-lg dark:bg-blue-600 dark:hover:bg-blue-700 focus:outline-none dark:focus:ring-blue-800 transition-colors w-full lg:w-auto">
-                        <twig:ux:icon name="fa6-solid:folder-plus" class="w-4 h-4 mr-2" />
-                        Créer un dossier
-                    </a>
-                </div>
-            {% endif %}
-        </div>
+                class="bo-icon-btn"
+                title="Effacer la recherche">
+                <twig:ux:icon name="fa6-solid:xmark" />
+            </button>
+        {% endif %}
     </div>
-    <div class="mt-4">
-        {% if path != '' %}
-            <div class="mb-4">
+
+    <div class="bo-toolbar">
+        <div class="bo-form-actions">
+            {% if path != '' %}
                 {% set parentPath = path|split('/')|slice(0, -1)|join('/') %}
                 <button
                     type="button"
                     data-model="path"
                     data-value="{{ parentPath }}"
                     data-action="live#update"
-                    class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-white bg-gray-600 hover:bg-gray-700 focus:ring-4 focus:ring-gray-300 rounded-lg dark:bg-gray-500 dark:hover:bg-gray-600 focus:outline-none dark:focus:ring-gray-700 transition-colors w-full lg:w-auto">
-                    <twig:ux:icon name="fa6-solid:arrow-left" class="w-4 h-4 mr-2" />
+                    class="bo-btn bo-btn-secondary">
+                    <twig:ux:icon name="fa6-solid:arrow-left" />
                     Retour
                 </button>
+            {% endif %}
+            {% include 'partials/breadbrumb.html.twig' %}
+        </div>
+        <div class="bo-form-actions">
+            <div class="bo-desktop-only">
+                <button
+                    type="button"
+                    data-action="live#action"
+                    data-live-action-param="toggleViewMode"
+                    class="bo-icon-btn"
+                    title="{{ viewMode == 'list' ? 'Affichage en grille' : 'Affichage en liste' }}">
+                    <twig:ux:icon name="{{ viewMode == 'list' ? 'fa6-solid:table-cells-large' : 'fa6-solid:table-list' }}" />
+                </button>
             </div>
-        {% endif %}
-        {% include 'partials/breadbrumb.html.twig' %}
+            {% if this.parentDir == null or (this.parentDir != null and is_granted('file_write', this.parentDir)) %}
+                <a href="{{ path('app_files_create_directory', { base: path }) }}" class="bo-btn {{ path == '' ? 'bo-btn-primary' : 'bo-btn-secondary' }}">
+                    <twig:ux:icon name="fa6-solid:folder-plus" />
+                    Créer un dossier
+                </a>
+                {% if path != '' %}
+                    <button type="button" data-action="drag-drop-upload#triggerFileInput" class="bo-btn bo-btn-primary">
+                        <twig:ux:icon name="fa6-solid:cloud-arrow-up" />
+                        Téléverser
+                    </button>
+                {% endif %}
+            {% endif %}
+        </div>
     </div>
 
+    <div class="bo-desktop-only">
+        {% if viewMode == 'list' %}
+            <div class="bo-table-wrap">
+                <table class="bo-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <input
+                                    type="checkbox"
+                                    data-action="live#action"
+                                    data-live-action-param="toggleSelectAll"
+                                    {{ selectedFiles|length == this.files|length and this.files|length > 0 ? 'checked' : '' }}
+                                    class="bo-checkbox"
+                                    title="Tout sélectionner">
+                            </th>
+                            {% for column, label in {name: 'Nom', size: 'Taille', date: 'Dernière modification', type: 'Type'} %}
+                                <th scope="col">
+                                    <button
+                                        type="button"
+                                        data-action="live#action"
+                                        data-live-action-param="toggleSort"
+                                        data-live-column-param="{{ column }}"
+                                        class="bo-sort">
+                                        <span>{{ label }}</span>
+                                        <twig:ux:icon name="{{ sortBy != column ? 'fa6-solid:sort' : (sortDirection == 'asc' ? 'fa6-solid:chevron-up' : 'fa6-solid:chevron-down') }}" />
+                                    </button>
+                                </th>
+                            {% endfor %}
+                            <th scope="col">Groupes d'accès</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for file in this.files %}
+                            {% set parentDirectory = this.parentDir ?? get_parent_dir(file.path) %}
+                            {% set is_file = file.type == 'file' %}
+                            {% set name = file.path|basename %}
 
-
-    {# Desktop List View #}
-    {% if viewMode == 'list' %}
-    <div class="hidden lg:block relative overflow-x-auto mt-4">
-        <table class="w-full text-sm text-left rtl:text-right text-gray-500 dark:text-gray-400">
-            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
-            <tr>
-                <th scope="col" class="px-6 py-3 w-12">
-                    <input
-                        type="checkbox"
-                        data-action="live#action"
-                        data-live-action-param="toggleSelectAll"
-                        {{ selectedFiles|length == this.files|length and this.files|length > 0 ? 'checked' : '' }}
-                        class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 dark:bg-gray-700 dark:border-gray-600 cursor-pointer"
-                        title="Tout sélectionner">
-                </th>
-                <th scope="col" class="px-6 py-3">
-                    <button
-                        type="button"
-                        data-action="live#action"
-                        data-live-action-param="toggleSort"
-                        data-live-column-param="name"
-                        class="flex items-center gap-1 hover:text-gray-900 dark:hover:text-gray-200 transition-colors group">
-                        <span>Nom</span>
-                        {% if sortBy == 'name' %}
-                            <twig:ux:icon name="fa6-solid:chevron-{{ sortDirection == 'asc' ? 'up' : 'down' }}" class="w-3 h-3" />
-                        {% else %}
-                            <twig:ux:icon name="fa6-solid:sort" class="w-3 h-3 opacity-50 group-hover:opacity-100" />
-                        {% endif %}
-                    </button>
-                </th>
-                <th scope="col" class="px-6 py-3">
-                    <button
-                        type="button"
-                        data-action="live#action"
-                        data-live-action-param="toggleSort"
-                        data-live-column-param="size"
-                        class="flex items-center gap-1 hover:text-gray-900 dark:hover:text-gray-200 transition-colors group">
-                        <span>Taille</span>
-                        {% if sortBy == 'size' %}
-                            <twig:ux:icon name="fa6-solid:chevron-{{ sortDirection == 'asc' ? 'up' : 'down' }}" class="w-3 h-3" />
-                        {% else %}
-                            <twig:ux:icon name="fa6-solid:sort" class="w-3 h-3 opacity-50 group-hover:opacity-100" />
-                        {% endif %}
-                    </button>
-                </th>
-                <th scope="col" class="px-6 py-3">
-                    <button
-                        type="button"
-                        data-action="live#action"
-                        data-live-action-param="toggleSort"
-                        data-live-column-param="date"
-                        class="flex items-center gap-1 hover:text-gray-900 dark:hover:text-gray-200 transition-colors group">
-                        <span>Dernière modification</span>
-                        {% if sortBy == 'date' %}
-                            <twig:ux:icon name="fa6-solid:chevron-{{ sortDirection == 'asc' ? 'up' : 'down' }}" class="w-3 h-3" />
-                        {% else %}
-                            <twig:ux:icon name="fa6-solid:sort" class="w-3 h-3 opacity-50 group-hover:opacity-100" />
-                        {% endif %}
-                    </button>
-                </th>
-                <th scope="col" class="px-6 py-3">
-                    <button
-                        type="button"
-                        data-action="live#action"
-                        data-live-action-param="toggleSort"
-                        data-live-column-param="type"
-                        class="flex items-center gap-1 hover:text-gray-900 dark:hover:text-gray-200 transition-colors group">
-                        <span>Type</span>
-                        {% if sortBy == 'type' %}
-                            <twig:ux:icon name="fa6-solid:chevron-{{ sortDirection == 'asc' ? 'up' : 'down' }}" class="w-3 h-3" />
-                        {% else %}
-                            <twig:ux:icon name="fa6-solid:sort" class="w-3 h-3 opacity-50 group-hover:opacity-100" />
-                        {% endif %}
-                    </button>
-                </th>
-                <th scope="col" class="px-6 py-3">
-                    Groupes d'accès
-                </th>
-                <th scope="col" class="px-6 py-3">
-                    Actions
-                </th>
-            </tr>
-            </thead>
-            <tbody>
-            {% for file in this.files %}
-                {% if this.parentDir == null %}
-                    {% set parentDirectory = get_parent_dir(file.path) %}
-                {% else %}
-                    {% set parentDirectory = this.parentDir %}
-                {% endif %}
-                <tr class="{{ parentDirectory.public ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-900' }} border-b dark:border-gray-700 group">
-                    <td class="px-6 py-4">
-                        <input
-                            type="checkbox"
-                            data-action="live#action"
-                            data-live-action-param="toggleSelection"
-                            data-live-file-path-param="{{ file.path }}"
-                            {{ file.path in selectedFiles ? 'checked' : '' }}
-                            class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 dark:bg-gray-700 dark:border-gray-600 cursor-pointer">
-                    </td>
-                    {% if file.type == 'file' %}
-                        <td class="px-6 py-4 font-medium light:text-gray-900 cursor-pointer">
-                            <button onclick="openPreviewModal('{{ file.path|basename }}', '{{ file.previewUrl }}', '{{ file.url }}')" class="flex gap-2 items-center w-full h-full duration-300 group-[:hover:not(:has(.links-total:hover))]:text-blue-900  dark:group-[:hover:not(:has(.links-total:hover))]:text-blue-700 text-left cursor-pointer">
-                                {% if not parentDirectory.public %}
-                                    <twig:ux:icon name="fa6-solid:lock" class="w-4 h-4 text-amber-600 dark:text-amber-500 flex-shrink-0" />
-                                {% endif %}
-                                <twig:ux:icon name="{{ getIcons(file.path|basename) }}" class="w-6 h-6 flex-shrink-0" />
-                                <div class="flex flex-col">
-                                    <span>{{ file.path|basename }}</span>
-                                    {% if search != '' and file.relativePath != file.path|basename %}
-                                        <span class="text-xs text-gray-500 dark:text-gray-400">{{ file.relativePath }}</span>
-                                    {% endif %}
-                                </div>
-                            </button>
-                        </td>
-                        <td class="px-6 py-4">
-                            {% if file.type == 'dir' and file.size < 0 %}
-                                <span data-controller="folder-size"
-                                      data-folder-size-path-value="{{ file.path }}"
-                                      data-folder-size-calculate-url-value="{{ path('app_files_calculate_size') }}">-</span>
-                            {% else %}
-                                <a href="{{ file.previewUrl }}" target="_blank" class="w-full h-full block">{{ file.size|show_size }}</a>
-                            {% endif %}
-                        </td>
-                        <td class="px-6 py-4">
-                            <a href="{{ file.previewUrl }}" target="_blank" class="w-full h-full block">{{ file.last_modified|time_diff }}</a>
-                        </td>
-                        <td class="px-6 py-4">
-                            <a href="{{ file.previewUrl }}" target="_blank" class="w-full h-full block">
-                                {% set fileType = getFileType(file.path|basename) %}
-                                <span class="text-sm text-gray-600 dark:text-gray-400">{{ fileType.label }}</span>
-                            </a>
-                        </td>
-                        <td class="px-6 py-4">
-                            <a href="{{ file.previewUrl }}" target="_blank" class="w-full h-full block">
-                                {% if this.parentDir == null %}
-                                    {% set parentDirectory = get_parent_dir(file.path) %}
-                                {% else %}
-                                    {% set parentDirectory = this.parentDir %}
-                                {% endif %}
-                                {% if parentDirectory.public %}
-                                    <div class="flex gap-1">
-                                        {% for parentRole in getHigherRoles(parentDirectory.ownerRole) %}
-                                            <img class="w-6 h-6" title="{{ parentRole.name }}" src="{{ parentRole.image ?? ('https://ui-avatars.com/api/?name=' ~ parentRole.name) }}" alt="">
-                                        {% endfor %}
-                                        {% if parentDirectory.ownerRole is not null %}
-                                            <img class="w-6 h-6" title="{{ parentDirectory.ownerRole.name }}" src="{{ parentDirectory.ownerRole.image ?? ('https://ui-avatars.com/api/?name=' ~ parentDirectory.ownerRole.name) }}" alt="">
-                                        {% endif %}
-                                        {% for permission in parentDirectory.parentDirectoryPermissions %}
-                                            <img class="w-6 h-6" title="{{ permission.role.name }}" src="{{ parentDirectory.ownerRole.image ?? ('https://ui-avatars.com/api/?name=' ~ permission.role.name) }}" alt="">
-                                        {% endfor %}
-                                    </div>
-                                {% else %}
-                                    <div class="flex items-center gap-1">
-                                        <p class="text-gray-600 dark:text-gray-300">Dossier privé</p>
-                                    </div>
-                                {% endif %}
-                            </a>
-                        </td>
-                    {% else %}
-                        <td class="px-6 py-4 font-medium light:text-gray-900 cursor-pointer">
-                            <button
-                                    type="button"
-                                    data-model="path"
-                                    data-value="{{ file.path }}"
-                                    data-action="live#update"
-                                    class="flex gap-2 items-center w-full h-full duration-300 group-[:hover:not(:has(.links-total:hover))]:text-blue-900  dark:group-[:hover:not(:has(.links-total:hover))]:text-blue-700 cursor-pointer">
-                                {% if not parentDirectory.public %}
-                                    <twig:ux:icon name="fa6-solid:lock" class="w-4 h-4 text-amber-600 dark:text-amber-500 flex-shrink-0" />
-                                {% endif %}
-                                <twig:ux:icon name="line-md:folder-filled" class="w-6 h-6 flex-shrink-0" />
-                                <div class="flex flex-col">
-                                    <span>{{ file.path|basename }}</span>
-                                    {% if search != '' and file.relativePath != file.path|basename %}
-                                        <span class="text-xs text-gray-500 dark:text-gray-400">{{ file.relativePath }}</span>
-                                    {% endif %}
-                                </div>
-                            </button>
-                        </td>
-                        <td class="px-6 py-4">
-                            {% if file.type == 'dir' and file.size < 0 %}
-                                <button type="button"
-                                        data-model="path"
-                                        data-value="{{ file.path }}"
-                                        data-action="live#update" class="text-left h-full w-full cursor-pointer">
+                            {% set size_cell %}
+                                {% if not is_file and file.size < 0 %}
                                     <span data-controller="folder-size"
                                           data-folder-size-path-value="{{ file.path }}"
                                           data-folder-size-calculate-url-value="{{ path('app_files_calculate_size') }}">-</span>
-                                </button>
-                            {% else %}
-                                <button type="button"
-                                        data-model="path"
-                                        data-value="{{ file.path }}"
-                                        data-action="live#update" class="text-left h-full w-full cursor-pointer">{{ file.size|show_size }}</button>
-                            {% endif %}
-                        </td>
-                        <td class="px-6 py-4">
-                            <button type="button"
-                               data-model="path"
-                               data-value="{{ file.path }}"
-                               data-action="live#update" class="text-left h-full w-full cursor-pointer">{{ file.last_modified|time_diff }}</button>
-                        </td>
-                        <td class="px-6 py-4">
-                            <button type="button"
-                               data-model="path"
-                               data-value="{{ file.path }}"
-                               data-action="live#update" class="text-left h-full w-full cursor-pointer">
-                                <span class="text-sm text-gray-600 dark:text-gray-400">Dossier</span>
-                            </button>
-                        </td>
-                        <td class="px-6 py-4">
-                            <button type="button"
-                               data-model="path"
-                               data-value="{{ file.path }}"
-                               data-action="live#update" class="text-left h-full w-full cursor-pointer">
-                                {% if this.parentDir == null %}
-                                    {% set parentDirectory = get_parent_dir(file.path) %}
                                 {% else %}
-                                    {% set parentDirectory = this.parentDir %}
+                                    {{ file.size|show_size }}
                                 {% endif %}
+                            {% endset %}
+                            {% set roles_cell %}
                                 {% if parentDirectory.public %}
-                                    <div class="flex gap-1">
-                                        {% for parentRole in getHigherRoles(parentDirectory.ownerRole) %}
-                                            <img class="w-6 h-6" title="{{ parentRole.name }}" src="{{ parentRole.image ?? ('https://ui-avatars.com/api/?name=' ~ parentRole.name) }}" alt="">
+                                    <span class="bo-roles">
+                                        {% for role in getHigherRoles(parentDirectory.ownerRole) %}
+                                            <img title="{{ role.name }}" src="{{ role.image ?? ('https://ui-avatars.com/api/?name=' ~ role.name) }}" alt="{{ role.name }}">
                                         {% endfor %}
                                         {% if parentDirectory.ownerRole is not null %}
-                                            <img class="w-6 h-6" title="{{ parentDirectory.ownerRole.name }}" src="{{ parentDirectory.ownerRole.image ?? ('https://ui-avatars.com/api/?name=' ~ parentDirectory.ownerRole.name) }}" alt="">
+                                            <img title="{{ parentDirectory.ownerRole.name }}" src="{{ parentDirectory.ownerRole.image ?? ('https://ui-avatars.com/api/?name=' ~ parentDirectory.ownerRole.name) }}" alt="{{ parentDirectory.ownerRole.name }}">
                                         {% endif %}
                                         {% for permission in parentDirectory.parentDirectoryPermissions %}
-                                            <img class="w-6 h-6" title="{{ permission.role.name }}" src="{{ parentDirectory.ownerRole.image ?? ('https://ui-avatars.com/api/?name=' ~ permission.role.name) }}" alt="">
+                                            <img title="{{ permission.role.name }}" src="{{ permission.role.image ?? ('https://ui-avatars.com/api/?name=' ~ permission.role.name) }}" alt="{{ permission.role.name }}">
                                         {% endfor %}
-                                    </div>
+                                    </span>
                                 {% else %}
-                                    <div class="flex items-center gap-1">
-                                        <p class="text-gray-600 dark:text-gray-300">Dossier privé</p>
-                                    </div>
+                                    <span class="bo-muted">Dossier privé</span>
                                 {% endif %}
-                            </button>
-                        </td>
-                    {% endif %}
-                    <td class="px-6 py-4 flex gap-2 light:text-black links-total">
-                        {% if file.type == 'file' %}
-                            <button title="Permet de voir le fichier" onclick="openPreviewModal('{{ file.path|basename }}', '{{ file.previewUrl }}', '{{ file.url }}')" class="hover:text-blue-700 duration-300"><twig:ux:icon class="w-6 h-6 cursor-pointer" name="fa6-solid:eye" /></button>
-                            <button title="Permet de copier le lien de prévisualisation du fichier" onclick="navigator.clipboard.writeText('{{ file.previewUrl }}'); customAlert('Lien copié avec succès !', 'Copie réussie')"  class="hover:text-blue-700 duration-300"><twig:ux:icon class="w-6 h-6 cursor-pointer" name="fa6-solid:clipboard" /></button>
-                            <a title="Permet de télécharger le fichier" href="{{ file.url }}" class="hover:text-blue-700 duration-300"><twig:ux:icon class="w-6 h-6" name="fa6-solid:download" /></a>
-                            {% if is_granted('file_write', parentDirectory) %}
-                                <a title="Permet de renommer le fichier" href="{{ path('app_files_rename', {
-                                    path: file.path
-                                }) }}" class="hover:text-blue-700 duration-300"><twig:ux:icon class="w-6 h-6" name="fa6-solid:pencil" /></a>
-                                <a title="Permet de déplacer le fichier" href="{{ path('app_files_move', {
-                                    path: file.path
-                                }) }}" class="hover:text-blue-700 duration-300"><twig:ux:icon class="w-6 h-6" name="mdi:file-move" /></a>
-                                <a title="Permet de supprimer le fichier" onclick="event.preventDefault(); const url = this.href; customConfirm('Veux-tu vraiment supprimer ce fichier ?', 'Supprimer le fichier').then(confirmed => {
-                                    if (confirmed) {
-                                        window.location.href = url
-                                    }
-                                })" href="{{
-                                path('app_files_delete', {
-                                    filename: file.path
-                                })
-                                }}" class="hover:text-red-700 duration-300"><twig:ux:icon class="w-6 h-6" name="fa6-solid:trash-can" /></a>
-                            {% endif %}
-                        {% else %}
-                            {% if this.parentDir == null %}
-                                {% set parentDirectory = get_parent_dir(file.path) %}
-                            {% else %}
-                                {% set parentDirectory = this.parentDir %}
-                            {% endif %}
+                            {% endset %}
 
-                            {% if this.parentDir == null and (parentDirectory.userCreated == app.user or (parentDirectory.isPublic and app.user.accessGroup == getHighestRole())) %}
-                                <a href="{{ path('app_files_file_edit_permission', {
-                                    parentDir: parentDirectory.name,
-                                }) }}" class="hover:text-yellow-400 duration-300" title="Permet de modifier les permissions du dossier"><twig:ux:icon class="w-6 h-6" name="fa6-solid:shield" /></a>
-                            {% endif %}
-                            {% if is_granted('file_write', parentDirectory) %}
-                                <a href="{{ path('app_files_rename-directory', {
-                                    path: file.path
-                                }) }}" class="hover:text-blue-700 duration-300" title="Permet de renommer le dossier"><twig:ux:icon class="w-6 h-6" name="fa6-solid:pencil" /></a>
-                                <a title="Permet de déplacer le dossier" href="{{ path('app_files_move', {
-                                    path: file.path
-                                }) }}" class="hover:text-blue-700 duration-300"><twig:ux:icon class="w-6 h-6" name="mdi:folder-move" /></a>
-                                <a href="{{ path('app_files_delete_directory', {
-                                    path: file.path
-                                }) }}" class="hover:text-red-700 duration-300" title="Permet de supprimer le dossier" onclick="event.preventDefault(); const url = this.href; customConfirm('Veux-tu vraiment supprimer ce dossier ?', 'Supprimer le dossier').then(confirmed => {
-                                    if (confirmed) {
-                                        window.location.href = url
-                                    }
-                                })"><twig:ux:icon class="w-6 h-6" name="fa6-solid:trash-can" /></a>
-                            {% endif %}
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+                            <tr>
+                                <td>
+                                    <input
+                                        type="checkbox"
+                                        data-action="live#action"
+                                        data-live-action-param="toggleSelection"
+                                        data-live-file-path-param="{{ file.path }}"
+                                        {{ file.path in selectedFiles ? 'checked' : '' }}
+                                        class="bo-checkbox"
+                                        aria-label="Sélectionner {{ name }}">
+                                </td>
+                                <td>
+                                    <button type="button" class="bo-file-name"
+                                            {% if is_file %}
+                                                onclick="openPreviewModal('{{ name }}', '{{ file.previewUrl }}', '{{ file.url }}')"
+                                            {% else %}
+                                                data-model="path" data-value="{{ file.path }}" data-action="live#update"
+                                            {% endif %}>
+                                        {% if not parentDirectory.public %}
+                                            <twig:ux:icon name="fa6-solid:lock" class="bo-file-lock" />
+                                        {% endif %}
+                                        <twig:ux:icon name="{{ is_file ? getIcons(name) : 'line-md:folder-filled' }}" class="bo-file-icon{{ is_file ? '' : ' bo-file-icon-folder' }}" />
+                                        <span>
+                                            {{ name }}
+                                            {% if search != '' and file.relativePath != name %}
+                                                <span class="bo-file-path">{{ file.relativePath }}</span>
+                                            {% endif %}
+                                        </span>
+                                    </button>
+                                </td>
+                                {% for cell in [size_cell, file.last_modified|time_diff, is_file ? getFileType(name).label : 'Dossier', roles_cell] %}
+                                    <td>
+                                        {% if is_file %}
+                                            <a href="{{ file.previewUrl }}" target="_blank" class="bo-cell-link">{{ cell }}</a>
+                                        {% else %}
+                                            <button type="button" data-model="path" data-value="{{ file.path }}" data-action="live#update" class="bo-cell-link">{{ cell }}</button>
+                                        {% endif %}
+                                    </td>
+                                {% endfor %}
+                                <td>
+                                    <div class="bo-actions">
+                                        {% if is_file %}
+                                            <button type="button" title="Permet de voir le fichier" onclick="openPreviewModal('{{ name }}', '{{ file.previewUrl }}', '{{ file.url }}')" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:eye" /></button>
+                                            <button type="button" title="Permet de copier le lien de prévisualisation du fichier" onclick="navigator.clipboard.writeText('{{ file.previewUrl }}'); customAlert('Lien copié avec succès !', 'Copie réussie')" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:clipboard" /></button>
+                                            <a title="Permet de télécharger le fichier" href="{{ file.url }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:download" /></a>
+                                        {% elseif this.parentDir == null and (parentDirectory.userCreated == app.user or (parentDirectory.isPublic and app.user.accessGroup == getHighestRole())) %}
+                                            <a title="Permet de modifier les permissions du dossier" href="{{ path('app_files_file_edit_permission', { parentDir: parentDirectory.name }) }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:shield" /></a>
+                                        {% endif %}
+                                        {% if is_granted('file_write', parentDirectory) %}
+                                            {% set kind = is_file ? 'fichier' : 'dossier' %}
+                                            <a title="Permet de renommer le {{ kind }}" href="{{ path(is_file ? 'app_files_rename' : 'app_files_rename-directory', { path: file.path }) }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:pencil" /></a>
+                                            <a title="Permet de déplacer le {{ kind }}" href="{{ path('app_files_move', { path: file.path }) }}" class="bo-icon-btn"><twig:ux:icon name="{{ is_file ? 'mdi:file-move' : 'mdi:folder-move' }}" /></a>
+                                            <a title="Permet de supprimer le {{ kind }}" href="{{ is_file ? path('app_files_delete', { filename: file.path }) : path('app_files_delete_directory', { path: file.path }) }}" class="bo-icon-btn bo-icon-btn-danger" onclick="event.preventDefault(); const url = this.href; customConfirm('Veux-tu vraiment supprimer ce {{ kind }} ?', 'Supprimer le {{ kind }}').then(confirmed => { if (confirmed) { window.location.href = url } })"><twig:ux:icon name="fa6-solid:trash-can" /></a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="bo-file-grid">
+                {% for file in this.files %}
+                    {% set parentDirectory = this.parentDir ?? get_parent_dir(file.path) %}
+                    <twig:FileGridCard
+                        :file="file"
+                        :parentDirectory="parentDirectory"
+                        :selectedFiles="selectedFiles"
+                        :search="search"
+                        :atRoot="this.parentDir == null"
+                    />
+                {% endfor %}
+            </div>
+        {% endif %}
     </div>
-    {% endif %}
 
-    {# Desktop Grid View #}
-    {% if viewMode == 'grid' %}
-    <div class="hidden lg:block mt-4">
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {% for file in this.files %}
-                {% if this.parentDir == null %}
-                    {% set parentDirectory = get_parent_dir(file.path) %}
-                {% else %}
-                    {% set parentDirectory = this.parentDir %}
-                {% endif %}
-                <twig:FileGridCard
-                    :file="file"
-                    :parentDirectory="parentDirectory"
-                    :selectedFiles="selectedFiles"
-                    :search="search"
-                    :atRoot="this.parentDir == null"
-                />
-            {% endfor %}
-        </div>
-    </div>
-    {% endif %}
-
-    {# Mobile Grid View (always grid on mobile) #}
-    <div class="lg:hidden mt-4">
-        {# Mobile Sort Controls #}
-        <div class="mb-4 flex items-center gap-2 bg-gray-50 dark:bg-gray-700 p-3 rounded-lg">
-            <label for="mobile-sort" class="text-sm font-medium text-gray-700 dark:text-gray-300">Trier par:</label>
-            <select id="mobile-sort"
-                data-model="sortBy"
-                class="flex-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2">
+    <div class="bo-mobile-only">
+        <div class="bo-sort-bar">
+            <label for="mobile-sort" class="bo-label">Trier par :</label>
+            <select id="mobile-sort" data-model="sortBy" class="bo-input">
                 <option value="name" {{ sortBy == 'name' ? 'selected' : '' }}>Nom</option>
                 <option value="size" {{ sortBy == 'size' ? 'selected' : '' }}>Taille</option>
                 <option value="date" {{ sortBy == 'date' ? 'selected' : '' }}>Date</option>
@@ -457,27 +259,23 @@
                 data-model="sortDirection"
                 data-value="{{ sortDirection == 'asc' ? 'desc' : 'asc' }}"
                 data-action="live#update"
-                class="p-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
+                class="bo-icon-btn"
                 title="{{ sortDirection == 'asc' ? 'Tri croissant' : 'Tri décroissant' }}">
-                <twig:ux:icon name="fa6-solid:chevron-{{ sortDirection == 'asc' ? 'up' : 'down' }}" class="w-4 h-4" />
+                <twig:ux:icon name="fa6-solid:chevron-{{ sortDirection == 'asc' ? 'up' : 'down' }}" />
             </button>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {% for file in this.files %}
-            {% if this.parentDir == null %}
-                {% set parentDirectory = get_parent_dir(file.path) %}
-            {% else %}
-                {% set parentDirectory = this.parentDir %}
-            {% endif %}
-            <twig:FileGridCard
-                :file="file"
-                :parentDirectory="parentDirectory"
-                :selectedFiles="selectedFiles"
-                :search="search"
-                :atRoot="this.parentDir == null"
-            />
-        {% endfor %}
+        <div class="bo-file-grid">
+            {% for file in this.files %}
+                {% set parentDirectory = this.parentDir ?? get_parent_dir(file.path) %}
+                <twig:FileGridCard
+                    :file="file"
+                    :parentDirectory="parentDirectory"
+                    :selectedFiles="selectedFiles"
+                    :search="search"
+                    :atRoot="this.parentDir == null"
+                />
+            {% endfor %}
         </div>
     </div>
 </div>

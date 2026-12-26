@@ -15,15 +15,9 @@ web_environment: []
 corepack_enable: false
 omit_containers:
     - db
-web_extra_daemons:
-    - name: tailwind-build
-      command: php bin/console tailwind:build --watch
-      directory: /var/www/html
 hooks:
     post-start:
-        - exec: rm -rf var/cache var/log var/tailwind
+        - exec: rm -rf var/cache var/log
         - exec: composer install
         - exec: php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
-        - exec: npm install
         - exec: php bin/console importmap:install
-        - exec: php bin/console tailwind:build

@@ -10,5 +10,5 @@ jobs:
         with:
             php_version: '8.2'
             # Kumora est bien en Symfony, mais la partie Symfony du workflow ne lui convient pas :
-            # ses migrations sont écrites pour SQLite, pas MySQL, et ses assets demandent tailwind:build.
+            # ses migrations sont écrites pour SQLite, pas MySQL.
             framework: none

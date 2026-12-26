@@ -42,9 +42,9 @@ final class AdminUserIndexTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
 
-        // Deux utilisateurs, chacun dans le tableau (desktop) et dans une carte (mobile)
+        // Deux utilisateurs, une ligne chacun : le même tableau sert sur ordinateur et sur mobile
         $links = $crawler->filter('a[href*="/admin/users/delete/"]');
-        self::assertCount(4, $links);
+        self::assertCount(2, $links);
         $links->each(static function (Crawler $link): void {
             $onclick = (string) $link->attr('onclick');
             self::assertStringContainsString('event.preventDefault()', $onclick);

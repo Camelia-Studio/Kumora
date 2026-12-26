@@ -1,16 +1,10 @@
-{% extends 'base.html.twig' %}
+{% extends 'base_auth.html.twig' %}
 
-{% block title %}Reset your password{% endblock %}
+{% block title %}Réinitialiser votre mot de passe{% endblock %}
 
-{% block body %}
-
-    <div class="container mx-auto px-16 mt-4">
-        <div class="p-6 bg-white border border-gray-200 rounded-lg shadow-xs dark:bg-gray-800 dark:border-gray-700">
-            <h5 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-4">Réinitialiser votre mot de passe</h5>
-            {{ form_start(resetForm) }}
-            {{ form_row(resetForm.plainPassword) }}
-            {{ form_row(resetForm.submit) }}
-            {{ form_end(resetForm) }}
-        </div>
-    </div>
+{% block card %}
+    {{ form_start(resetForm) }}
+    {{ form_row(resetForm.plainPassword) }}
+    {{ form_widget(resetForm.submit, {attr: {class: 'btn btn-dark'}}) }}
+    {{ form_end(resetForm) }}
 {% endblock %}

@@ -1,0 +1,14 @@
+{# Connexion et mot de passe oublié : une carte centrée sur le fond sombre de la vitrine. #}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <main class="auth">
+        <div class="hero-glow"></div>
+        <div class="auth-flashes">{% include 'partials/alerts.html.twig' %}</div>
+        <section class="auth-card">
+            <p class="eyebrow">Kumora</p>
+            <h1 class="auth-title">{{ block('title') }}</h1>
+            {% block card %}{% endblock %}
+        </section>
+    </main>
+{% endblock %}

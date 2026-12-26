@@ -35,12 +35,12 @@ class UserActionExtension extends AbstractExtension
     public function getActionColor(string $actionType): string
     {
         return match ($actionType) {
-            UserAction::ACTION_FOLDER_CREATE, UserAction::ACTION_FILE_UPLOAD => 'text-green-600 dark:text-green-400',
-            UserAction::ACTION_FILE_MOVE, UserAction::ACTION_FOLDER_MOVE => 'text-blue-600 dark:text-blue-400',
-            UserAction::ACTION_FILE_RENAME, UserAction::ACTION_FOLDER_RENAME => 'text-amber-600 dark:text-amber-400',
-            UserAction::ACTION_FILE_DELETE, UserAction::ACTION_FOLDER_DELETE => 'text-red-600 dark:text-red-400',
-            UserAction::ACTION_PERMISSION_CHANGE => 'text-purple-600 dark:text-purple-400',
-            default => 'text-gray-600 dark:text-gray-400',
+            UserAction::ACTION_FOLDER_CREATE, UserAction::ACTION_FILE_UPLOAD => 'bo-tone-success',
+            UserAction::ACTION_FILE_MOVE, UserAction::ACTION_FOLDER_MOVE => 'bo-tone-move',
+            UserAction::ACTION_FILE_RENAME, UserAction::ACTION_FOLDER_RENAME => 'bo-tone-warning',
+            UserAction::ACTION_FILE_DELETE, UserAction::ACTION_FOLDER_DELETE => 'bo-tone-danger',
+            UserAction::ACTION_PERMISSION_CHANGE => 'bo-tone-accent',
+            default => 'bo-tone-muted',
         };
     }
 

@@ -1,28 +1,13 @@
-import './bootstrap.js';
 /*
- * Welcome to your app's main JavaScript file!
+ * Point d'entrée JavaScript de la vitrine : accueil, connexion, mot de passe oublié, erreurs.
  *
- * This file will be included onto the page via the importmap() Twig function,
- * which should already be in your base.html.twig.
+ * Inclus via importmap('app') dans base.html.twig. Sans Stimulus : du JavaScript simple.
  */
 import './styles/app.css';
-import 'flowbite';
-
-// Gestionnaire pour la suppression en masse
-document.addEventListener('DOMContentLoaded', function() {
-    document.addEventListener('click', function(e) {
-        if (e.target.closest('.bulk-delete-btn')) {
-            const btn = e.target.closest('.bulk-delete-btn');
-            const selectedFiles = JSON.parse(btn.dataset.files);
-            const fileNames = selectedFiles.map(path => path.split('/').pop());
-            const fileList = fileNames.map(name => `• ${name}`).join('<br>');
-            const message = `Voulez-vous vraiment supprimer ces ${selectedFiles.length} élément(s) ?<br><br><strong>Fichiers à supprimer :</strong><br>${fileList}`;
-
-            customConfirm(message, 'Suppression en masse').then(confirmed => {
-                if (confirmed) {
-                    document.getElementById('bulkDeleteForm').submit();
-                }
-            });
-        }
-    });
-});
+import './styles/vitrine.css';
+// Les champs et les messages des formulaires publics sont ceux des pages internes.
+import './styles/backoffice.css';
+import './styles/theme.css';
+import './controllers/csrf_protection_controller.js';
+import './theme.js';
+import './mobile_menu.js';

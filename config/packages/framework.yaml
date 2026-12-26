@@ -1,7 +1,5 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
-    assets:
-        base_path: '/%env(BASE_PREFIX)%'
     secret: '%env(APP_SECRET)%'
     # Note that the session will be started ONLY if you read or write from it.
     session:

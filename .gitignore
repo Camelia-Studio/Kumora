@@ -30,10 +30,9 @@
 *.iml
 
 
-/uploads/*
-!uploads/.gitkeep
+/data/*
+!/data/.gitkeep
 
-/public/kumora/
 ###> friendsofphp/php-cs-fixer ###
 /.php-cs-fixer.php
 /.php-cs-fixer.cache
@@ -43,7 +42,5 @@
 phpstan.neon
 ###< phpstan/phpstan ###
 node_modules/
-public/uploads/avatars/
-!public/uploads/avatars/.gitkeep
 
 CLAUDE.md
