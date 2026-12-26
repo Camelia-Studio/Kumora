@@ -41,9 +41,9 @@
                                     <a title="Modifier le groupe d'accès" href="{{ path('app_access_group_edit', { id: access_group.id }) }}" class="bo-icon-btn">
                                         <twig:ux:icon name="fa6-solid:pencil" />
                                     </a>
-                                    <a title="Supprimer le groupe d'accès" href="{{ path('app_access_group_delete', { id: access_group.id }) }}" class="bo-icon-btn bo-icon-btn-danger">
+                                    <button type="submit" form="deleteForm" formaction="{{ path('app_access_group_delete', { id: access_group.id }) }}" title="Supprimer le groupe d'accès" class="bo-icon-btn bo-icon-btn-danger" onclick="event.preventDefault(); confirmSubmit(this, 'Êtes-vous sûr de vouloir supprimer le groupe d\'accès {{ access_group.name|e('html')|e('js') }} ?', 'Supprimer le groupe d\'accès')">
                                         <twig:ux:icon name="fa6-solid:trash-can" />
-                                    </a>
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -51,5 +51,6 @@
                 </tbody>
             </table>
         </div>
+        {% include 'partials/delete_form.html.twig' %}
     {% endif %}
 {% endblock %}

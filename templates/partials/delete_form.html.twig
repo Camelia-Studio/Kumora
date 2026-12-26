@@ -1,0 +1,4 @@
+{# Un seul formulaire par page : chaque bouton de suppression y est rattaché (form="deleteForm") et donne son adresse (formaction). #}
+<form id="deleteForm" method="post" hidden>
+    <input type="hidden" name="_token" value="{{ csrf_token('delete') }}">
+</form>

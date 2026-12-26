@@ -69,7 +69,16 @@ window.customConfirm = function(message, title = 'Confirmer l\'action') {
     })
 }
 
-window.customAlert = function(message, title = 'Notification', type = 'success') {
+// Envoie le formulaire du bouton, à l'adresse de son formaction, une fois l'action confirmée
+window.confirmSubmit = function(button, message, title) {
+    customConfirm(message, title).then(confirmed => {
+        if (confirmed) {
+            button.form.requestSubmit(button)
+        }
+    })
+}
+
+window.customAlert =function(message, title = 'Notification', type = 'success') {
     const modal = document.getElementById('notificationModal')
 
     if (!modal) {

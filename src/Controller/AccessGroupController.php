@@ -57,9 +57,15 @@ final class AccessGroupController extends AbstractController
             'form' => $form,
         ]);
     }
-    #[Route('/admin/access-group/{id}', name: 'app_access_group_delete', methods: ['GET'])]
-    public function delete(AccessGroup $accessGroup, EntityManagerInterface $entityManager, AccessGroupRepository $accessGroupRepository): Response
+    #[Route('/admin/access-group/{id}', name: 'app_access_group_delete', methods: ['POST'])]
+    public function delete(Request $request, AccessGroup $accessGroup, EntityManagerInterface $entityManager, AccessGroupRepository $accessGroupRepository): Response
     {
+        if (!$this->isCsrfTokenValid('delete', $request->request->getString('_token'))) {
+            $this->addFlash('error', 'Action non autorisée.');
+
+            return $this->redirectToRoute('app_admin_access_group_index');
+        }
+
         // On vérifie si le groupe d'accès n'est pas utilisé par un utilisateur
         // Si c'est le cas, on le retire des utilisateurs (On met celui avec la première position inférieure)
         $users = $accessGroup->getUsers();

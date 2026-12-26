@@ -98,11 +98,16 @@ class FilesController extends AbstractController
     /**
      * @throws FilesystemException
      */
-    #[Route('/files/file-delete', name: 'app_files_delete')]
+    #[Route('/files/file-delete', name: 'app_files_delete', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function fileDelete(Filesystem $defaultAdapter, #[MapQueryParameter('filename')] string $filename): RedirectResponse
+    public function fileDelete(Request $request, Filesystem $defaultAdapter, #[MapQueryParameter('filename')] string $filename): RedirectResponse
     {
-        $this->getUser();
+        if (!$this->isCsrfTokenValid('delete', $request->request->getString('_token'))) {
+            $this->addFlash('error', 'Action non autorisée.');
+
+            return $this->redirectToRoute('app_files_index');
+        }
+
         $file = $this->normalizePath($filename);
 
         $realPath = explode('/', $file);
@@ -133,12 +138,17 @@ class FilesController extends AbstractController
     /**
      * @throws FilesystemException
      */
-    #[Route('/files/directory-delete', name: 'app_files_delete_directory')]
+    #[Route('/files/directory-delete', name: 'app_files_delete_directory', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
-    public function directoryDelete(Filesystem $defaultAdapter, #[MapQueryParameter('path')] string $path): RedirectResponse
+    public function directoryDelete(Request $request, Filesystem $defaultAdapter, #[MapQueryParameter('path')] string $path): RedirectResponse
     {
+        if (!$this->isCsrfTokenValid('delete', $request->request->getString('_token'))) {
+            $this->addFlash('error', 'Action non autorisée.');
+
+            return $this->redirectToRoute('app_files_index');
+        }
+
         $path = $this->normalizePath($path);
-        $this->getUser();
 
         $realPath = explode('/', $path);
         $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
@@ -835,6 +845,12 @@ class FilesController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function bulkDelete(Request $request, Filesystem $defaultAdapter): RedirectResponse
     {
+        if (!$this->isCsrfTokenValid('delete', $request->request->getString('_token'))) {
+            $this->addFlash('error', 'Action non autorisée.');
+
+            return $this->redirectToRoute('app_files_index');
+        }
+
         $files = json_decode((string) $request->request->get('files', '[]'), true);
         $currentPath = $request->request->get('currentPath', '');
 
