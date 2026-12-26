@@ -208,6 +208,18 @@ class FilesController extends AbstractController
 
             $newPath = dirname($filepath) . '/' . $newName;
 
+            // Flysystem écraserait l'élément existant
+            if (basename($filepath) !== $newName && $defaultAdapter->has($newPath)) {
+                $form->get('newName')->addError(new FormError('Ce nom est déjà pris.'));
+
+                return $this->render('files/rename.html.twig', [
+                    'form' => $form->createView(),
+                    'filepath' => $filepath,
+                    'type' => 'fichier',
+                    'path' => dirname($filepath),
+                ]);
+            }
+
             $defaultAdapter->move($filepath, $newPath);
 
             $this->actionLogger->logFileRename(
@@ -359,14 +371,31 @@ class FilesController extends AbstractController
 
             $newPath = dirname($filepath) . '/' . $newName;
 
-            // Si c'est un parent directory, on renomme le parent directory dans la base de données
-            if ($parentDir->getName() === $filepath) {
+            $isRootDirectory = $parentDir->getName() === $filepath;
+
+            // Les droits d'un dossier racine sont retrouvés par son nom : deux dossiers ne peuvent pas porter le même
+            if (basename($filepath) !== $newName && (
+                $defaultAdapter->has($newPath)
+                || ($isRootDirectory && null !== $this->parentDirectoryRepository->findOneBy(['name' => $newName]))
+            )) {
+                $form->get('newName')->addError(new FormError('Ce nom est déjà pris.'));
+
+                return $this->render('files/rename.html.twig', [
+                    'form' => $form->createView(),
+                    'filepath' => $filepath,
+                    'type' => 'dossier',
+                    'path' => $this->normalizePath(dirname($filepath)),
+                ]);
+            }
+
+            $defaultAdapter->move($filepath, $newPath);
+
+            // Si c'est un parent directory, on le renomme aussi en base, une fois le dossier vraiment renommé
+            if ($isRootDirectory) {
                 $parentDir->setName($newName);
                 $this->entityManager->persist($parentDir);
                 $this->entityManager->flush();
             }
-
-            $defaultAdapter->move($filepath, $newPath);
 
             $this->actionLogger->logFolderRename(
                 pathinfo($filepath, PATHINFO_BASENAME),
@@ -460,11 +489,25 @@ class FilesController extends AbstractController
             return $this->json(['error' => 'Aucun fichier reçu'], 400);
         }
 
+        // Récupérer le chemin relatif de chaque fichier (peut inclure des sous-dossiers).
+        // Tout est contrôlé avant le premier enregistrement : le lot est accepté ou refusé en entier.
+        $relativePaths = [];
+        foreach ($files as $index => $file) {
+            if ($file instanceof UploadedFile) {
+                $relativePath = $this->cleanRelativePath($paths[$index] ?? $file->getClientOriginalName());
+
+                if (null === $relativePath) {
+                    return $this->json(['error' => 'Le chemin d\'un fichier n\'est pas valide.'], 400);
+                }
+
+                $relativePaths[$index] = $relativePath;
+            }
+        }
+
         $uploadedCount = 0;
         foreach ($files as $index => $file) {
-            if ($file instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
-                // Récupérer le chemin relatif du fichier (peut inclure des sous-dossiers)
-                $relativePath = $paths[$index] ?? $file->getClientOriginalName();
+            if ($file instanceof UploadedFile) {
+                $relativePath = $relativePaths[$index];
 
                 // Extraire le dossier et le nom du fichier
                 $dirname = dirname($relativePath);
@@ -506,8 +549,29 @@ class FilesController extends AbstractController
         ]);
     }
 
+    /**
+     * Chemin envoyé par le navigateur, relatif au dossier de destination.
+     * Renvoie null s'il pourrait en sortir ou si Flysystem le refuserait.
+     */
+    private function cleanRelativePath(mixed $path): ?string
+    {
+        if (!is_string($path) || 1 !== preg_match('/^\P{C}+$/Du', $path)) {
+            return null;
+        }
+
+        $path = trim(str_replace('\\', '/', $path), '/');
+
+        if ([] !== array_intersect(explode('/', $path), ['', '.', '..'])) {
+            return null;
+        }
+
+        return $path;
+    }
+
     private function normalizePath(string $path): string
     {
+        // Flysystem lit « \ » comme « / » : sans cela, les droits seraient vérifiés sur un autre chemin
+        $path = str_replace('\\', '/', $path);
         // On retire les slashs en début et fin de chaîne
         $path = trim($path, '/');
         // On retire les chemins relatifs
