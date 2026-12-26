@@ -4,19 +4,26 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\AccessGroup;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DomCrawler\Crawler;
 
+/**
+ * Suppressions depuis l'administration : utilisateurs et groupes d'accès.
+ */
 final class AdminUserIndexTest extends WebTestCase
 {
-    public function testEveryDeleteLinkAsksForConfirmation(): void
+    private KernelBrowser $client;
+
+    protected function setUp(): void
     {
-        $client = self::createClient();
+        $this->client = self::createClient();
         // La base SQLite en mémoire disparaît si le noyau redémarre
-        $client->disableReboot();
+        $this->client->disableReboot();
 
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         (new SchemaTool($entityManager))->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
@@ -35,25 +42,65 @@ final class AdminUserIndexTest extends WebTestCase
         ;
         $entityManager->persist($admin);
         $entityManager->persist($member);
+        $entityManager->persist((new AccessGroup())->setName('Conseil')->setPosition(1));
+        $entityManager->persist((new AccessGroup())->setName('L\'équipe<b>')->setPosition(2));
         $entityManager->flush();
 
-        $client->loginUser($admin);
-        $crawler = $client->request('GET', self::getContainer()->get('router')->generate('app_admin_user_index'));
+        $this->client->loginUser($admin);
+    }
 
+    /**
+     * @param class-string $entity
+     */
+    #[DataProvider('provideDeleteCases')]
+    public function testEveryDeleteButtonAsksForConfirmation(string $index, string $deletePath, string $entity): void
+    {
+        $crawler = $this->client->request('GET', $index);
         self::assertResponseIsSuccessful();
 
-        // Deux utilisateurs, une ligne chacun : le même tableau sert sur ordinateur et sur mobile
-        $links = $crawler->filter('a[href*="/admin/users/delete/"]');
-        self::assertCount(2, $links);
-        $links->each(static function (Crawler $link): void {
-            $onclick = (string) $link->attr('onclick');
-            self::assertStringContainsString('event.preventDefault()', $onclick);
-            self::assertStringContainsString('customConfirm(', $onclick);
-        });
+        // Deux éléments, une ligne chacun : le même tableau sert sur ordinateur et sur mobile
+        $buttons = $crawler->filter('button[form="deleteForm"]');
+        self::assertCount(2, $buttons);
+        foreach ($buttons as $button) {
+            self::assertStringStartsWith('event.preventDefault(); confirmSubmit(this, ', $button->getAttribute('onclick'));
+        }
 
-        // L'email est injecté en HTML dans la modale : il ne doit apporter ni balise ni guillemet
-        $memberLink = $crawler->filter(sprintf('a[href$="/admin/users/delete/%d"]', $member->getId()))->first();
-        self::assertStringNotContainsString('<b>', (string) $memberLink->attr('onclick'));
-        self::assertStringNotContainsString('o\'neil', (string) $memberLink->attr('onclick'));
+        // Le nom est injecté en HTML dans la modale : il ne doit apporter ni balise ni guillemet
+        $onclick = (string) $crawler->filter(sprintf('button[formaction="%s2"]', $deletePath))->attr('onclick');
+        self::assertStringNotContainsString('<b>', $onclick);
+        self::assertDoesNotMatchRegularExpression('/o\'neil|L\'équipe/', $onclick);
+    }
+
+    /**
+     * @param class-string $entity
+     */
+    #[DataProvider('provideDeleteCases')]
+    public function testDeleteNeedsAPostWithAValidToken(string $index, string $deletePath, string $entity): void
+    {
+        $repository = self::getContainer()->get(EntityManagerInterface::class)->getRepository($entity);
+
+        $this->client->request('GET', $deletePath . '2');
+        self::assertResponseStatusCodeSame(405);
+        self::assertSame(2, $repository->count());
+
+        foreach ([[], ['_token' => 'faux']] as $parameters) {
+            $this->client->request('POST', $deletePath . '2', $parameters);
+            self::assertResponseRedirects($index);
+            self::assertSame(2, $repository->count());
+        }
+
+        $crawler = $this->client->request('GET', $index);
+        $this->client->submit($crawler->filter(sprintf('button[formaction="%s2"]', $deletePath))->form());
+        self::assertResponseRedirects($index);
+        self::assertSame(1, $repository->count());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, class-string}>
+     */
+    public static function provideDeleteCases(): iterable
+    {
+        yield 'utilisateur' => ['/admin/users', '/admin/users/delete/', User::class];
+        yield 'groupe d\'accès' => ['/admin/access-group', '/admin/access-group/', AccessGroup::class];
     }
 }

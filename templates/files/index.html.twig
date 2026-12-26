@@ -26,6 +26,8 @@
             <twig:FileTable />
         </div>
 
+        {% include 'partials/delete_form.html.twig' %}
+
         {# Modal de prévisualisation des fichiers #}
         {{ include('components/FilePreviewModal.html.twig') }}
     </div>

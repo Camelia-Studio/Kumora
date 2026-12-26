@@ -184,22 +184,97 @@ final class FilesWriteAccessTest extends WebTestCase
     }
 
     #[DataProvider('provideBackslashDoesNotSkipTheAccessCheckCases')]
-    public function testBackslashDoesNotSkipTheAccessCheck(string $uri): void
+    public function testBackslashDoesNotSkipTheAccessCheck(string $method, string $uri): void
     {
         $before = $this->snapshot();
-        $this->client->request('GET', $uri);
+        $this->client->request($method, $uri, 'POST' === $method ? ['_token' => $this->deleteToken()] : []);
 
         self::assertResponseStatusCodeSame(404);
         self::assertSame($before, $this->snapshot());
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, string}>
      */
     public static function provideBackslashDoesNotSkipTheAccessCheckCases(): iterable
     {
-        yield 'renommage' => ['/files/rename?path=Prive%5Csecret.txt'];
-        yield 'suppression' => ['/files/file-delete?filename=Prive%5Csecret.txt'];
+        yield 'renommage' => ['GET', '/files/rename?path=Prive%5Csecret.txt'];
+        yield 'suppression' => ['POST', '/files/file-delete?filename=Prive%5Csecret.txt'];
+    }
+
+    #[DataProvider('provideDeleteNeedsAPostWithAValidTokenCases')]
+    public function testDeleteNeedsAPostWithAValidToken(string $uri, string $deleted): void
+    {
+        $before = $this->snapshot();
+
+        $this->client->request('GET', $uri);
+        self::assertResponseStatusCodeSame(405);
+        self::assertSame($before, $this->snapshot());
+
+        foreach ([[], ['_token' => 'faux']] as $parameters) {
+            $this->client->request('POST', $uri, $parameters);
+            self::assertResponseRedirects('/files/');
+            self::assertSame($before, $this->snapshot());
+            self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+        }
+
+        $this->client->request('POST', $uri, ['_token' => $this->deleteToken()]);
+        self::assertResponseRedirects();
+        self::assertFileDoesNotExist($this->uploads . '/' . $deleted);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideDeleteNeedsAPostWithAValidTokenCases(): iterable
+    {
+        yield 'fichier' => ['/files/file-delete?filename=Membre/note.txt', 'Membre/note.txt'];
+        yield 'sous-dossier' => ['/files/directory-delete?path=Membre/sous', 'Membre/sous'];
+        yield 'dossier racine' => ['/files/directory-delete?path=Membre', 'Membre'];
+    }
+
+    #[DataProvider('provideDeleteButtonsSendTheirFormCases')]
+    public function testDeleteButtonsSendTheirForm(string $viewMode): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->getRepository(User::class)->findOneBy(['email' => 'membre@example.org'])?->setPreferredViewMode($viewMode);
+        $entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/files/?path=Membre');
+        self::assertSelectorNotExists('a[href*="-delete"]');
+
+        // Trois éléments : une ligne ou deux boutons de carte sur ordinateur, deux boutons de carte sur mobile
+        $buttons = $crawler->filter('button[form="deleteForm"][formaction*="-delete"]');
+        self::assertCount('list' === $viewMode ? 9 : 12, $buttons);
+        foreach ($buttons as $button) {
+            self::assertStringStartsWith('event.preventDefault(); confirmSubmit(this, ', $button->getAttribute('onclick'));
+        }
+
+        $button = $crawler->filter('button[formaction="/files/file-delete?filename=Membre/note.txt"]')->first();
+        $this->client->submit($button->form());
+        self::assertResponseRedirects();
+        self::assertFileDoesNotExist($this->uploads . '/Membre/note.txt');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideDeleteButtonsSendTheirFormCases(): iterable
+    {
+        yield 'vue liste' => ['list'];
+        yield 'vue grille' => ['grid'];
+    }
+
+    public function testBulkDeleteWithoutAValidTokenIsRefused(): void
+    {
+        $before = $this->snapshot();
+
+        foreach ([[], ['_token' => 'faux']] as $parameters) {
+            $this->client->request('POST', '/files/bulk-delete', ['files' => '["Membre/note.txt","Membre"]'] + $parameters);
+            self::assertResponseRedirects('/files/');
+            self::assertSame($before, $this->snapshot());
+            self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+        }
     }
 
     public function testBulkDeleteSkipsForbiddenItems(): void
@@ -399,7 +474,16 @@ final class FilesWriteAccessTest extends WebTestCase
      */
     private function bulkDelete(array $files): void
     {
-        $this->client->request('POST', '/files/bulk-delete', ['files' => json_encode($files), 'currentPath' => '']);
+        $this->client->request('POST', '/files/bulk-delete', [
+            'files' => json_encode($files),
+            'currentPath' => '',
+            '_token' => $this->deleteToken(),
+        ]);
+    }
+
+    private function deleteToken(): string
+    {
+        return (string) $this->client->request('GET', '/files/')->filter('#deleteForm [name="_token"]')->attr('value');
     }
 
     /**

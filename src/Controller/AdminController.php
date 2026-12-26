@@ -113,9 +113,15 @@ class AdminController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/users/delete/{user}', name: 'app_admin_user_delete')]
-    public function deleteUser(#[MapEntity(id: 'user')] User $user): Response
+    #[Route('/admin/users/delete/{user}', name: 'app_admin_user_delete', methods: ['POST'])]
+    public function deleteUser(Request $request, #[MapEntity(id: 'user')] User $user): Response
     {
+        if (!$this->isCsrfTokenValid('delete', $request->request->getString('_token'))) {
+            $this->addFlash('error', 'Action non autorisée.');
+
+            return $this->redirectToRoute('app_admin_user_index');
+        }
+
         $this->entityManager->remove($user);
         $this->entityManager->flush();
 

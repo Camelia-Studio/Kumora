@@ -18,6 +18,7 @@
                     id="bulkDeleteForm"
                     data-controller="bulk-delete"
                     data-bulk-delete-files-value="{{ selectedFiles|json_encode|e('html_attr') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete') }}">
                     <input type="hidden" name="files" value="{{ selectedFiles|json_encode }}">
                     <input type="hidden" name="currentPath" value="{{ path }}">
                     <button type="button" data-action="bulk-delete#confirmDelete" class="bo-btn bo-btn-danger">
@@ -220,7 +221,7 @@
                                             {% set kind = is_file ? 'fichier' : 'dossier' %}
                                             <a title="Permet de renommer le {{ kind }}" href="{{ path(is_file ? 'app_files_rename' : 'app_files_rename-directory', { path: file.path }) }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:pencil" /></a>
                                             <a title="Permet de déplacer le {{ kind }}" href="{{ path('app_files_move', { path: file.path }) }}" class="bo-icon-btn"><twig:ux:icon name="{{ is_file ? 'mdi:file-move' : 'mdi:folder-move' }}" /></a>
-                                            <a title="Permet de supprimer le {{ kind }}" href="{{ is_file ? path('app_files_delete', { filename: file.path }) : path('app_files_delete_directory', { path: file.path }) }}" class="bo-icon-btn bo-icon-btn-danger" onclick="event.preventDefault(); const url = this.href; customConfirm('Veux-tu vraiment supprimer ce {{ kind }} ?', 'Supprimer le {{ kind }}').then(confirmed => { if (confirmed) { window.location.href = url } })"><twig:ux:icon name="fa6-solid:trash-can" /></a>
+                                            <button type="submit" form="deleteForm" formaction="{{ is_file ? path('app_files_delete', { filename: file.path }) : path('app_files_delete_directory', { path: file.path }) }}" title="Permet de supprimer le {{ kind }}" class="bo-icon-btn bo-icon-btn-danger" onclick="event.preventDefault(); confirmSubmit(this, 'Veux-tu vraiment supprimer ce {{ kind }} ?', 'Supprimer le {{ kind }}')"><twig:ux:icon name="fa6-solid:trash-can" /></button>
                                         {% endif %}
                                     </div>
                                 </td>

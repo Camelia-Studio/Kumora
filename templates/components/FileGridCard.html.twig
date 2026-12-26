@@ -7,7 +7,7 @@
 {# Mêmes actions sur ordinateur (icônes au survol) et sur mobile (boutons sous le fichier) #}
 {% set preview_js %}openPreviewModal('{{ name|e('js') }}', '{{ file.previewUrl|e('js') }}', '{{ file.url|e('js') }}'){% endset %}
 {% set copy_js %}navigator.clipboard.writeText('{{ file.previewUrl|e('js') }}'); customAlert('Lien copié avec succès !', 'Copie réussie'){% endset %}
-{% set delete_js %}event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer ce {{ kind }} ?', 'Supprimer le {{ kind }}').then(confirmed => { if (confirmed) { window.location.href = url } }){% endset %}
+{% set delete_js %}event.preventDefault(); confirmSubmit(this, 'Êtes-vous sûr de vouloir supprimer ce {{ kind }} ?', 'Supprimer le {{ kind }}'){% endset %}
 {% set rename_url = path(is_file ? 'app_files_rename' : 'app_files_rename-directory', { path: file.path }) %}
 {% set move_url = path('app_files_move', { path: file.path }) %}
 {% set move_icon = is_file ? 'mdi:file-move' : 'mdi:folder-move' %}
@@ -60,7 +60,7 @@
             {% if can_write %}
                 <a title="Renommer" href="{{ rename_url }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:pencil" /></a>
                 <a title="Déplacer" href="{{ move_url }}" class="bo-icon-btn"><twig:ux:icon name="{{ move_icon }}" /></a>
-                <a title="Supprimer" href="{{ delete_url }}" onclick="{{ delete_js }}" class="bo-icon-btn bo-icon-btn-danger"><twig:ux:icon name="fa6-solid:trash-can" /></a>
+                <button type="submit" form="deleteForm" formaction="{{ delete_url }}" title="Supprimer" onclick="{{ delete_js }}" class="bo-icon-btn bo-icon-btn-danger"><twig:ux:icon name="fa6-solid:trash-can" /></button>
             {% endif %}
         </div>
     </div>
@@ -93,7 +93,7 @@
             {% if can_write %}
                 <a href="{{ rename_url }}" class="bo-btn bo-btn-secondary"><twig:ux:icon name="fa6-solid:pencil" />Renommer</a>
                 <a href="{{ move_url }}" class="bo-btn bo-btn-secondary"><twig:ux:icon name="{{ move_icon }}" />Déplacer</a>
-                <a href="{{ delete_url }}" onclick="{{ delete_js }}" class="bo-btn bo-btn-danger"><twig:ux:icon name="fa6-solid:trash-can" />Supprimer</a>
+                <button type="submit" form="deleteForm" formaction="{{ delete_url }}" onclick="{{ delete_js }}" class="bo-btn bo-btn-danger"><twig:ux:icon name="fa6-solid:trash-can" />Supprimer</button>
             {% endif %}
         </div>
     </div>

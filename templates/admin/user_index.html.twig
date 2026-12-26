@@ -44,9 +44,9 @@
                                 <a href="{{ path('app_admin_user_edit', { user: user.id }) }}" class="bo-icon-btn" title="Modifier l'utilisateur">
                                     <twig:ux:icon name="fa6-solid:pencil" />
                                 </a>
-                                <a href="{{ path('app_admin_user_delete', { user: user.id }) }}" class="bo-icon-btn bo-icon-btn-danger" title="Supprimer l'utilisateur" onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer l\'utilisateur {{ user.email|e('html')|e('js') }} ?', 'Supprimer l\'utilisateur').then(confirmed => { if (confirmed) { window.location.href = url } })">
+                                <button type="submit" form="deleteForm" formaction="{{ path('app_admin_user_delete', { user: user.id }) }}" class="bo-icon-btn bo-icon-btn-danger" title="Supprimer l'utilisateur" onclick="event.preventDefault(); confirmSubmit(this, 'Êtes-vous sûr de vouloir supprimer l\'utilisateur {{ user.email|e('html')|e('js') }} ?', 'Supprimer l\'utilisateur')">
                                     <twig:ux:icon name="fa6-solid:trash-can" />
-                                </a>
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -54,4 +54,5 @@
             </tbody>
         </table>
     </div>
+    {% include 'partials/delete_form.html.twig' %}
 {% endblock %}

@@ -7,7 +7,9 @@ export default class extends Controller {
 
     confirmDelete() {
         const fileNames = this.filesValue.map(path => path.split('/').pop());
-        const fileList = fileNames.map(name => `• ${name}`).join('<br>');
+        // La modale affiche son message en HTML : un nom de fichier doit y rester du texte
+        const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+        const fileList = fileNames.map(name => `• ${escape(name)}`).join('<br>');
         const message = `Voulez-vous vraiment supprimer ces ${this.filesValue.length} élément(s) ?<br><br><strong>Fichiers à supprimer :</strong><br>${fileList}`;
 
         customConfirm(message, 'Suppression en masse').then(confirmed => {
