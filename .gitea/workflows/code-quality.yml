@@ -6,7 +6,7 @@ on:
 
 jobs:
     quality:
-        uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.1.0
+        uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.3.0
         with:
             php_version: '8.2'
             # Kumora est bien en Symfony, mais la partie Symfony du workflow ne lui convient pas :
