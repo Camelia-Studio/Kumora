@@ -47,7 +47,7 @@
                             <a href="{{ path('app_admin_user_edit', { user: user.id }) }}" class="hover:text-blue-700 duration-300" title="Modifier l'utilisateur">
                                 <twig:ux:icon class="w-6 h-6" name="fa6-solid:pencil" />
                             </a>
-                            <a href="{{ path('app_admin_user_delete', { user: user.id }) }}" class="hover:text-red-700 duration-300" title="Supprimer l'utilisateur">
+                            <a href="{{ path('app_admin_user_delete', { user: user.id }) }}" class="hover:text-red-700 duration-300" title="Supprimer l'utilisateur" onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer l\'utilisateur {{ user.email|e('html')|e('js') }} ?', 'Supprimer l\'utilisateur').then(confirmed => { if (confirmed) { window.location.href = url } })">
                                 <twig:ux:icon class="w-6 h-6" name="fa6-solid:trash-can" />
                             </a>
                         </td>
@@ -103,7 +103,8 @@
                         </a>
                         <a href="{{ path('app_admin_user_delete', { user: user.id }) }}" 
                            class="p-2 text-gray-600 hover:text-red-700 hover:bg-red-50 rounded-lg duration-300 dark:text-gray-400 dark:hover:text-red-500 dark:hover:bg-red-900/20"
-                           title="Supprimer l'utilisateur">
+                           title="Supprimer l'utilisateur"
+                           onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer l\'utilisateur {{ user.email|e('html')|e('js') }} ?', 'Supprimer l\'utilisateur').then(confirmed => { if (confirmed) { window.location.href = url } })">
                             <twig:ux:icon class="w-5 h-5" name="fa6-solid:trash-can" />
                         </a>
                     </div>
