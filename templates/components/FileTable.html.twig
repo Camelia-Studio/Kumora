@@ -182,7 +182,7 @@
                                 <td>
                                     <button type="button" class="bo-file-name"
                                             {% if is_file %}
-                                                onclick="openPreviewModal('{{ name }}', '{{ file.previewUrl }}', '{{ file.url }}')"
+                                                onclick="openPreviewModal('{{ name|e('js') }}', '{{ file.previewUrl|e('js') }}', '{{ file.url|e('js') }}')"
                                             {% else %}
                                                 data-model="path" data-value="{{ file.path }}" data-action="live#update"
                                             {% endif %}>
@@ -210,8 +210,8 @@
                                 <td>
                                     <div class="bo-actions">
                                         {% if is_file %}
-                                            <button type="button" title="Permet de voir le fichier" onclick="openPreviewModal('{{ name }}', '{{ file.previewUrl }}', '{{ file.url }}')" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:eye" /></button>
-                                            <button type="button" title="Permet de copier le lien de prévisualisation du fichier" onclick="navigator.clipboard.writeText('{{ file.previewUrl }}'); customAlert('Lien copié avec succès !', 'Copie réussie')" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:clipboard" /></button>
+                                            <button type="button" title="Permet de voir le fichier" onclick="openPreviewModal('{{ name|e('js') }}', '{{ file.previewUrl|e('js') }}', '{{ file.url|e('js') }}')" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:eye" /></button>
+                                            <button type="button" title="Permet de copier le lien de prévisualisation du fichier" onclick="navigator.clipboard.writeText('{{ file.previewUrl|e('js') }}'); customAlert('Lien copié avec succès !', 'Copie réussie')" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:clipboard" /></button>
                                             <a title="Permet de télécharger le fichier" href="{{ file.url }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:download" /></a>
                                         {% elseif this.parentDir == null and (parentDirectory.userCreated == app.user or (parentDirectory.isPublic and app.user.accessGroup == getHighestRole())) %}
                                             <a title="Permet de modifier les permissions du dossier" href="{{ path('app_files_file_edit_permission', { parentDir: parentDirectory.name }) }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:shield" /></a>
