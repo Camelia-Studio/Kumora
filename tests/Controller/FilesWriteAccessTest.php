@@ -252,6 +252,86 @@ final class FilesWriteAccessTest extends WebTestCase
         self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
     }
 
+    public function testMoveStillWorks(): void
+    {
+        $this->move('Membre/note.txt', 'Membre/sous');
+        self::assertResponseRedirects();
+        self::assertFileExists($this->uploads . '/Membre/sous/note.txt');
+
+        // Un dossier de destination inconnu est créé, au nom du membre
+        $this->move('Membre/autre.txt', 'Nouveau');
+        self::assertResponseRedirects();
+        self::assertFileExists($this->uploads . '/Nouveau/autre.txt');
+        self::assertSame(['Membre', 'Nouveau', 'Prive'], $this->rootDirectoryNames());
+    }
+
+    public function testMoveOfASubdirectoryKeepsTheAccessOfItsRootNamesake(): void
+    {
+        (new Filesystem())->dumpFile($this->uploads . '/Membre/Prive/leurre.txt', 'leurre');
+        $this->move('Membre/Prive', 'Membre/sous');
+
+        self::assertResponseRedirects();
+        self::assertFileExists($this->uploads . '/Membre/sous/Prive/leurre.txt');
+        self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+    }
+
+    public function testMoveOfASubdirectoryToTheRootGivesItAnAccess(): void
+    {
+        $this->move('Membre/sous', '');
+
+        self::assertResponseRedirects();
+        self::assertFileExists($this->uploads . '/sous/photo.txt');
+        self::assertSame(['Membre', 'Prive', 'sous'], $this->rootDirectoryNames());
+    }
+
+    public function testMoveOfOwnRootDirectoryRemovesItsAccess(): void
+    {
+        $this->createDirectory('', 'Second');
+        $this->move('Second', 'Membre');
+
+        self::assertResponseRedirects();
+        self::assertFileExists($this->uploads . '/Membre/Second/.gitkeep');
+        self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+    }
+
+    #[DataProvider('provideMoveToAForbiddenDirectoryIsRefusedCases')]
+    public function testMoveToAForbiddenDirectoryIsRefused(string $path, string $destination): void
+    {
+        $before = $this->snapshot();
+        $this->move($path, $destination);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Vous n\'avez pas le droit de déplacer');
+        self::assertSame($before, $this->snapshot());
+        self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+    }
+
+    #[DataProvider('provideMoveToAForbiddenDirectoryIsRefusedCases')]
+    public function testMoveDoesNotClaimADirectoryMissingFromDatabase(string $path, string $destination): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->remove($entityManager->getRepository(ParentDirectory::class)->findOneBy(['name' => 'Prive']));
+        $entityManager->flush();
+        $before = $this->snapshot();
+        $this->move($path, $destination);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($before, $this->snapshot());
+        self::assertSame(['Membre'], $this->rootDirectoryNames());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideMoveToAForbiddenDirectoryIsRefusedCases(): iterable
+    {
+        foreach (['fichier' => 'Membre/note.txt', 'dossier' => 'Membre/sous'] as $type => $path) {
+            yield $type => [$path, 'Prive'];
+            yield $type . ', chemin relatif' => [$path, './Prive'];
+            yield $type . ', antislash' => [$path, '.\\Prive'];
+        }
+    }
+
     public function testCreateDirectoryStillWorks(): void
     {
         $this->createDirectory('Membre', 'album');
@@ -331,6 +411,14 @@ final class FilesWriteAccessTest extends WebTestCase
         $crawler = $this->client->request('GET', '/files/bulk-move');
         self::assertResponseIsSuccessful();
         $this->client->submit($crawler->filter('form[name="move_file"]')->form(['move_file[path]' => $destination]));
+    }
+
+    private function move(string $path, string $destination): void
+    {
+        $crawler = $this->client->request('GET', '/files/move?path=' . rawurlencode($path));
+        self::assertResponseIsSuccessful();
+        $form = $crawler->filter('form[name^="move"]');
+        $this->client->submit($form->form([$form->attr('name') . '[path]' => $destination]));
     }
 
     private function createDirectory(string $base, string $name): void

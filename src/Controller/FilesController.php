@@ -577,9 +577,10 @@ class FilesController extends AbstractController
         // On retire les chemins relatifs
         $path = str_replace('..', '', $path);
         // On retire les . qui sont seul dans la chaîne, en vérifiant qu'il n'y a pas de lettre avant ou après
-        $path = preg_replace('/(?<!\w)\.(?!\w)/', '', $path);
+        $path = (string) preg_replace('/(?<!\w)\.(?!\w)/', '', $path);
 
-        return str_replace('//', '/', $path);
+        // Les retraits ci-dessus peuvent laisser des slashs en trop, y compris au début
+        return trim((string) preg_replace('~/+~', '/', $path), '/');
     }
     #[Route('/files/file-edit-permission/{parentDir}', name: 'app_files_file_edit_permission')]
     #[IsGranted('ROLE_USER')]
@@ -684,9 +685,9 @@ class FilesController extends AbstractController
         }
 
         // Ajouter le dossier parent du fichier/dossier
-        $parentDir = $this->normalizePath(dirname($path));
-        if ('' !== $parentDir) {
-            $excludePaths[] = $parentDir;
+        $folderPath = $this->normalizePath(dirname($path));
+        if ('' !== $folderPath) {
+            $excludePaths[] = $folderPath;
         }
 
         // Construire l'URL d'autocomplétion avec les chemins à exclure
@@ -702,18 +703,19 @@ class FilesController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
 
-            $newPath = $this->normalizePath($data['path']);
+            $newPath = $this->normalizePath((string) $data['path']);
 
             $redirectPath = $this->normalizePath($newPath);
 
             if ('file' === $fileInfo['type']) {
                 if ("" === $redirectPath) {
-                    $form->addError(new FormError("Tu ne peux pas déplacer ce fichier à la racine !"));
+                    $form->get('path')->addError(new FormError("Tu ne peux pas déplacer ce fichier à la racine !"));
 
                     return $this->render('files/move.html.twig', [
-                        'form' => $form->createView(),
+                        'form' => $form,
                         'path' => $path,
                         'fileinfo' => $fileInfo,
+                        'folderPath' => $folderPath,
                     ]);
                 }
 
@@ -726,13 +728,18 @@ class FilesController extends AbstractController
                 $name = explode('/', $newPath)[0];
                 $parentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => $name]);
 
-                if ($parentDirectory instanceof ParentDirectory && !$this->isGranted('file_write', $parentDirectory)) {
-                    $form->addError(new FormError("Vous n'avez pas le droit de déplacer ce fichier dans ce dossier !"));
+                // Un dossier présent sur le disque mais inconnu en base n'appartient pas à celui qui le vise
+                if ($parentDirectory instanceof ParentDirectory
+                    ? !$this->isGranted('file_write', $parentDirectory)
+                    : $this->filesystem->has($name)
+                ) {
+                    $form->get('path')->addError(new FormError("Vous n'avez pas le droit de déplacer ce fichier dans ce dossier !"));
 
                     return $this->render('files/move.html.twig', [
-                        'form' => $form->createView(),
+                        'form' => $form,
                         'path' => $path,
                         'fileinfo' => $fileInfo,
+                        'folderPath' => $folderPath,
                     ]);
                 } elseif (null === $parentDirectory) {
                     /**
@@ -764,13 +771,17 @@ class FilesController extends AbstractController
                 $name = explode('/', $this->normalizePath($finalPath))[0];
                 $parentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => $name]);
 
-                if ($parentDirectory instanceof ParentDirectory && !$this->isGranted('file_write', $parentDirectory)) {
-                    $form->addError(new FormError("Vous n'avez pas le droit de déplacer ce dossier dans ce dossier !"));
+                if ($parentDirectory instanceof ParentDirectory
+                    ? !$this->isGranted('file_write', $parentDirectory)
+                    : $this->filesystem->has($name)
+                ) {
+                    $form->get('path')->addError(new FormError("Vous n'avez pas le droit de déplacer ce dossier dans ce dossier !"));
 
                     return $this->render('files/move.html.twig', [
-                        'form' => $form->createView(),
+                        'form' => $form,
                         'path' => $path,
                         'fileinfo' => $fileInfo,
+                        'folderPath' => $folderPath,
                     ]);
                 } elseif (null === $parentDirectory) {
                     /**
@@ -793,8 +804,9 @@ class FilesController extends AbstractController
                     $finalPath
                 );
 
-                // Si on déplace un dossier de premier niveau, supprimer son ParentDirectory
-                $oldParentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => basename($path)]);
+                // Si on déplace un dossier de premier niveau, supprimer son ParentDirectory.
+                // Le chemin entier est comparé : un sous-dossier peut porter le nom d'un dossier racine.
+                $oldParentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => $path]);
                 if ($oldParentDirectory instanceof ParentDirectory) {
                     $this->entityManager->remove($oldParentDirectory);
                     $this->entityManager->flush();
@@ -807,8 +819,6 @@ class FilesController extends AbstractController
                 'path' => $redirectPath,
             ]);
         }
-
-        $folderPath = $this->normalizePath(dirname($path));
 
         return $this->render('files/move.html.twig', [
             'form' => $form->createView(),
