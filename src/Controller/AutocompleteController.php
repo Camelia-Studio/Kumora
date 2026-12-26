@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Repository\ParentDirectoryRepository;
+use App\Service\DirectoryAccess;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -22,7 +22,7 @@ class AutocompleteController extends AbstractController
     #[Route('/autocomplete/path/{type}', name: 'chemin_autocomplete')]
     public function autocomplete(
         Filesystem $defaultAdapter,
-        ParentDirectoryRepository $parentDirectoryRepository,
+        DirectoryAccess $access,
         #[MapEntity(id: 'type')] string $type,
         #[MapQueryParameter('exclude')] string $exclude = ''
     ): Response {
@@ -45,24 +45,17 @@ class AutocompleteController extends AbstractController
         $files = $defaultAdapter->listContents('/', true);
 
         foreach ($files as $file) {
-            if ('dir' === $file['type']) {
-                $parts = explode('/', (string) $file['path']);
-
-                $parentDirectory = $parentDirectoryRepository->findOneBy(['name' => $parts[0]]);
-
-                if (null !== $parentDirectory && $this->isGranted('file_write', $parentDirectory)) {
-                    // Ne pas inclure les chemins à exclure et leurs sous-dossiers
-                    $shouldExclude = false;
-                    foreach ($excludePaths as $excludePath) {
-                        if ($file['path'] === $excludePath || str_starts_with((string) $file['path'], $excludePath . '/')) {
-                            $shouldExclude = true;
-                            break;
-                        }
+            if ('dir' === $file['type'] && $access->canWrite((string) $file['path'])) {
+                // Ne pas inclure les chemins à exclure et leurs sous-dossiers
+                $shouldExclude = false;
+                foreach ($excludePaths as $excludePath) {
+                    if ($file['path'] === $excludePath || str_starts_with((string) $file['path'], $excludePath . '/')) {
+                        $shouldExclude = true;
+                        break;
                     }
-
-                    if (!$shouldExclude) {
-                        $paths[] = $file['path'];
-                    }
+                }
+                if (!$shouldExclude) {
+                    $paths[] = $file['path'];
                 }
             }
         }

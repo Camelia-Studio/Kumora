@@ -17,6 +17,9 @@ class ParentDirectory
     #[ORM\Column]
     private ?int $id = null;
 
+    /**
+     * Chemin complet du dossier : « Docs », ou « Docs/album » pour un sous-dossier qui a ses propres droits.
+     */
     #[ORM\Column(length: 255)]
     private ?string $name = null;
 
@@ -39,6 +42,27 @@ class ParentDirectory
     public function __construct()
     {
         $this->parentDirectoryPermissions = new ArrayCollection();
+    }
+
+    /**
+     * Mêmes droits, mêmes groupes et même créateur, pour un sous-dossier.
+     */
+    public function copyFor(string $path): self
+    {
+        $copy = (new self())
+            ->setName($path)
+            ->setOwnerRole($this->ownerRole)
+            ->setUserCreated($this->userCreated)
+            ->setIsPublic((bool) $this->isPublic);
+
+        foreach ($this->parentDirectoryPermissions as $permission) {
+            $copy->addParentDirectoryPermission((new ParentDirectoryPermission())
+                ->setRole($permission->getRole())
+                ->setRead((bool) $permission->isRead())
+                ->setWrite((bool) $permission->isWrite()));
+        }
+
+        return $copy;
     }
 
     public function getId(): ?int

@@ -4,6 +4,11 @@
 
 {% block body %}
     <section class="bo-card">
+        {% if inheritedFrom %}
+            <p class="bo-muted">Ce dossier suit les permissions de « {{ inheritedFrom }} ». En enregistrant, vous lui donnez ses propres permissions, qui les remplacent pour lui et son contenu.</p>
+        {% elseif folderPath != '' %}
+            <p class="bo-muted">Ce dossier a ses propres permissions : elles remplacent celles du dossier parent, pour lui et son contenu.</p>
+        {% endif %}
         {{ form_start(form) }}
         {{ form_row(form.typeDossier) }}
         <div id="show"{% if not parentDir.public %} class="hidden"{% endif %}>
@@ -14,9 +19,17 @@
         </div>
         <div class="bo-form-actions">
             {{ form_widget(form.submit) }}
-            <a href="{{ path('app_files_index') }}" class="bo-btn bo-btn-secondary">Retour à la liste</a>
+            <a href="{{ path('app_files_index', { path: folderPath }) }}" class="bo-btn bo-btn-secondary">Retour à la liste</a>
+            {% if folderPath != '' and not inheritedFrom %}
+                <button type="submit" form="resetPermissionForm" class="bo-btn bo-btn-danger" onclick="event.preventDefault(); confirmSubmit(this, 'Ce dossier et son contenu suivront à nouveau les permissions du dossier parent.', 'Reprendre les permissions du dossier parent')">Reprendre celles du dossier parent</button>
+            {% endif %}
         </div>
         {{ form_end(form) }}
+        {% if folderPath != '' and not inheritedFrom %}
+            <form id="resetPermissionForm" method="post" action="{{ path('app_files_reset_permission', { path: parentDir.name }) }}" hidden>
+                <input type="hidden" name="_token" value="{{ csrf_token('reset_permission') }}">
+            </form>
+        {% endif %}
     </section>
 {% endblock %}
 

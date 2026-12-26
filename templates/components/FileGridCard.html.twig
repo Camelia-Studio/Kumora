@@ -2,7 +2,7 @@
 {% set name = file.path|basename %}
 {% set kind = is_file ? 'fichier' : 'dossier' %}
 {% set can_write = is_granted('file_write', parentDirectory) %}
-{% set can_edit_permissions = not is_file and atRoot and (parentDirectory.userCreated == app.user or (parentDirectory.isPublic and app.user.accessGroup == getHighestRole())) %}
+{% set can_edit_permissions = not is_file and can_edit_permissions(parentDirectory) %}
 
 {# Mêmes actions sur ordinateur (icônes au survol) et sur mobile (boutons sous le fichier) #}
 {% set preview_js %}openPreviewModal('{{ name|e('js') }}', '{{ file.previewUrl|e('js') }}', '{{ file.url|e('js') }}'){% endset %}
@@ -55,7 +55,7 @@
                 <a title="Télécharger" href="{{ file.url }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:download" /></a>
             {% endif %}
             {% if can_edit_permissions %}
-                <a title="Modifier les permissions" href="{{ path('app_files_file_edit_permission', { parentDir: parentDirectory.name }) }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:shield" /></a>
+                <a title="Modifier les permissions" href="{{ path('app_files_file_edit_permission', { path: file.path }) }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:shield" /></a>
             {% endif %}
             {% if can_write %}
                 <a title="Renommer" href="{{ rename_url }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:pencil" /></a>
@@ -88,7 +88,7 @@
                 <a href="{{ file.url }}" class="bo-btn bo-btn-secondary"><twig:ux:icon name="fa6-solid:download" />Télécharger</a>
             {% endif %}
             {% if can_edit_permissions %}
-                <a href="{{ path('app_files_file_edit_permission', { parentDir: parentDirectory.name }) }}" class="bo-btn bo-btn-secondary"><twig:ux:icon name="fa6-solid:shield" />Permissions</a>
+                <a href="{{ path('app_files_file_edit_permission', { path: file.path }) }}" class="bo-btn bo-btn-secondary"><twig:ux:icon name="fa6-solid:shield" />Permissions</a>
             {% endif %}
             {% if can_write %}
                 <a href="{{ rename_url }}" class="bo-btn bo-btn-secondary"><twig:ux:icon name="fa6-solid:pencil" />Renommer</a>

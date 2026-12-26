@@ -11,13 +11,12 @@ use App\Form\FilePermissionType;
 use App\Form\MoveFileType;
 use App\Form\MoveType;
 use App\Form\RenameType;
-use App\Repository\AccessGroupRepository;
 use App\Repository\ParentDirectoryRepository;
+use App\Service\DirectoryAccess;
 use App\Service\UserActionLogger;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
-use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -36,7 +35,7 @@ class FilesController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface    $entityManager,
         private readonly ParentDirectoryRepository $parentDirectoryRepository,
-        private readonly AccessGroupRepository     $accessGroupRepository,
+        private readonly DirectoryAccess           $access,
         private readonly Filesystem $filesystem,
         private readonly UserActionLogger $actionLogger,
         private readonly string $dataDir,
@@ -61,14 +60,8 @@ class FilesController extends AbstractController
     {
         $file = $this->normalizePath($filename);
 
-        $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => explode('/', $file)[0]]);
-
-        if (null === $parentDir) {
-            throw $this->createNotFoundException("Vous n'avez pas le droit d'accéder à ce fichier !");
-        }
-
         // Si l'owner role sur le parent est visiteur, on peut accéder au fichier sans être connecté
-        if (!$this->isGranted('file_read', $parentDir)) {
+        if (!$this->access->canRead($file)) {
             throw $this->createNotFoundException("Vous n'avez pas le droit d'accéder à ce fichier !");
         }
 
@@ -110,15 +103,8 @@ class FilesController extends AbstractController
 
         $file = $this->normalizePath($filename);
 
-        $realPath = explode('/', $file);
-        $parentDir = null;
-
-        if (count($realPath) > 1) {
-            $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
-
-            if (null === $parentDir  || !$this->isGranted('file_write', $parentDir)) {
-                throw $this->createNotFoundException("Vous n'avez pas le droit de supprimer ce fichier !");
-            }
+        if (str_contains($file, '/') && !$this->access->canWrite($file)) {
+            throw $this->createNotFoundException("Vous n'avez pas le droit de supprimer ce fichier !");
         }
 
         if ('' !== $file && !str_starts_with($file, '.') && $defaultAdapter->fileExists($file)) {
@@ -150,21 +136,19 @@ class FilesController extends AbstractController
 
         $path = $this->normalizePath($path);
 
-        $realPath = explode('/', $path);
-        $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
-
-        if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
+        if (!$this->access->canWrite($path)) {
             throw $this->createNotFoundException("Vous n'avez pas le droit de supprimer ce dossier !");
+        }
+
+        if (!$this->access->canWriteTree($path)) {
+            return $this->refuseTree($path);
         }
 
         if ('' !== $path && !str_starts_with($path, '.') && $defaultAdapter->directoryExists($path)) {
             $defaultAdapter->deleteDirectory($path);
-            if ($parentDir->getName() === $path) {
-                $this->entityManager->remove($parentDir);
-                $this->entityManager->flush();
-            }
-
+            // Avant de retirer les droits : ils disent si le dossier était privé
             $this->actionLogger->logFolderDelete($path);
+            $this->access->removeRights($path);
 
             $this->addFlash('success', 'Le dossier a bien été supprimé.');
         } else {
@@ -194,14 +178,8 @@ class FilesController extends AbstractController
             throw $this->createNotFoundException("Ce fichier n'existe pas !");
         }
 
-        $realPath = explode('/', $filepath);
-
-        if (count($realPath) > 1) {
-            $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
-
-            if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
-                throw $this->createNotFoundException("Vous n'avez pas le droit de renommer ce fichier !");
-            }
+        if (str_contains($filepath, '/') && !$this->access->canWrite($filepath)) {
+            throw $this->createNotFoundException("Vous n'avez pas le droit de renommer ce fichier !");
         }
 
         $data = [
@@ -260,14 +238,10 @@ class FilesController extends AbstractController
     public function createDirectory(Request $request, Filesystem $defaultAdapter, #[MapQueryParameter('base')] string $basePath): Response
     {
         $basePath = $this->normalizePath($basePath);
-        $realPath = explode('/', $basePath);
 
         // Tout le monde peut créer un dossier racine, mais pas écrire dans celui d'un autre
-        if ('' !== $basePath) {
-            $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
-            if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
-                throw $this->createNotFoundException("Vous n'avez pas le droit de créer de sous-dossier dans ce dossier !");
-            }
+        if ('' !== $basePath && !$this->access->canWrite($basePath)) {
+            throw $this->createNotFoundException("Vous n'avez pas le droit de créer de sous-dossier dans ce dossier !");
         }
         $isRootDirectory = '' === $basePath;
         $form = $this->createForm(CreateDirectoryType::class, null, [
@@ -281,9 +255,11 @@ class FilesController extends AbstractController
 
             $name = $data['name'];
 
-            // Les droits d'un dossier racine sont retrouvés par son nom : il doit être libre en base aussi
-            if ($defaultAdapter->has($basePath . '/' . $name)
-                || ($isRootDirectory && null !== $this->parentDirectoryRepository->findOneBy(['name' => $name]))
+            $folderPath = '' === $basePath ? $name : $basePath . '/' . $name;
+
+            // Les droits d'un dossier sont retrouvés par son chemin : il doit être libre en base aussi
+            if ($defaultAdapter->has($folderPath)
+                || null !== $this->parentDirectoryRepository->findOneBy(['name' => $folderPath])
             ) {
                 $this->addFlash('error', 'Le dossier existe déjà.');
 
@@ -292,11 +268,9 @@ class FilesController extends AbstractController
                 ]);
             }
 
-            $defaultAdapter->createDirectory($basePath . '/' . $name);
+            $defaultAdapter->createDirectory($folderPath);
 
-            $defaultAdapter->write($basePath . '/' . $name . '/.gitkeep', '');
-
-            $folderPath = '' === $basePath ? $name : $basePath . '/' . $name;
+            $defaultAdapter->write($folderPath . '/.gitkeep', '');
 
             // si basePath est vide, on crée un parentDirectory
             if ($isRootDirectory) {
@@ -356,15 +330,16 @@ class FilesController extends AbstractController
     {
         $filepath = $this->normalizePath($filepath);
 
-        $realPath = explode('/', $filepath);
-        $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
-
-        if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
+        if (!$this->access->canWrite($filepath)) {
             throw $this->createNotFoundException("Vous n'avez pas le droit de renommer ce dossier !");
         }
 
         if ('' === $filepath || str_starts_with($filepath, '.') || !$defaultAdapter->directoryExists($filepath)) {
             throw $this->createNotFoundException("Ce dossier n'existe pas !");
+        }
+
+        if (!$this->access->canWriteTree($filepath)) {
+            return $this->refuseTree($filepath);
         }
 
         $data = [
@@ -379,14 +354,12 @@ class FilesController extends AbstractController
 
             $newName = $data['newName'];
 
-            $newPath = dirname($filepath) . '/' . $newName;
+            $newPath = str_contains($filepath, '/') ? dirname($filepath) . '/' . $newName : $newName;
 
-            $isRootDirectory = $parentDir->getName() === $filepath;
-
-            // Les droits d'un dossier racine sont retrouvés par son nom : deux dossiers ne peuvent pas porter le même
+            // Les droits d'un dossier sont retrouvés par son chemin : deux dossiers ne peuvent pas porter le même
             if (basename($filepath) !== $newName && (
                 $defaultAdapter->has($newPath)
-                || ($isRootDirectory && null !== $this->parentDirectoryRepository->findOneBy(['name' => $newName]))
+                || null !== $this->parentDirectoryRepository->findOneBy(['name' => $newPath])
             )) {
                 $form->get('newName')->addError(new FormError('Ce nom est déjà pris.'));
 
@@ -400,12 +373,8 @@ class FilesController extends AbstractController
 
             $defaultAdapter->move($filepath, $newPath);
 
-            // Si c'est un parent directory, on le renomme aussi en base, une fois le dossier vraiment renommé
-            if ($isRootDirectory) {
-                $parentDir->setName($newName);
-                $this->entityManager->persist($parentDir);
-                $this->entityManager->flush();
-            }
+            // Les droits suivent, une fois le dossier vraiment renommé
+            $this->access->moveRights($filepath, $newPath);
 
             $this->actionLogger->logFolderRename(
                 pathinfo($filepath, PATHINFO_BASENAME),
@@ -437,13 +406,8 @@ class FilesController extends AbstractController
         $path = $this->normalizePath($path);
 
         // Vérifier les permissions
-        if ('' !== $path) {
-            $realPath = explode('/', $path);
-            $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
-
-            if (null === $parentDir || !$this->isGranted('file_read', $parentDir)) {
-                return $this->json(['error' => 'Accès interdit'], 403);
-            }
+        if ('' !== $path && !$this->access->canReach($path)) {
+            return $this->json(['error' => 'Accès interdit'], 403);
         }
 
         if (!$defaultAdapter->directoryExists($path)) {
@@ -453,10 +417,14 @@ class FilesController extends AbstractController
         // Calculer la taille du dossier
         $files = $defaultAdapter->listContents($path, true);
         $size = 0;
+        // Les fichiers à la racine n'ont pas de droits : tout le monde les voit
+        $readable = ['.' => true];
 
         foreach ($files as $file) {
             if ('file' === $file['type']) {
-                $size += $file['fileSize'] ?? 0;
+                $directory = dirname((string) $file['path']);
+                $readable[$directory] ??= $this->access->canRead($directory);
+                $size += $readable[$directory] ? $file['fileSize'] ?? 0 : 0;
             }
         }
 
@@ -480,10 +448,7 @@ class FilesController extends AbstractController
             return $this->json(['error' => 'Vous ne pouvez pas téléverser de fichier à la racine !'], 400);
         }
 
-        $realPath = explode('/', $path);
-        $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
-
-        if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
+        if (!$this->access->canWrite($path)) {
             return $this->json(['error' => 'Vous n\'avez pas le droit de téléverser des fichiers dans ce dossier !'], 403);
         }
 
@@ -508,6 +473,11 @@ class FilesController extends AbstractController
 
                 if (null === $relativePath) {
                     return $this->json(['error' => 'Le chemin d\'un fichier n\'est pas valide.'], 400);
+                }
+
+                // Un sous-dossier peut avoir ses propres droits
+                if (!$this->access->canWrite($path . '/' . $relativePath)) {
+                    return $this->json(['error' => 'Vous n\'avez pas le droit de téléverser des fichiers dans l\'un de ces sous-dossiers !'], 403);
                 }
 
                 $relativePaths[$index] = $relativePath;
@@ -580,37 +550,46 @@ class FilesController extends AbstractController
 
     private function normalizePath(string $path): string
     {
-        // Flysystem lit « \ » comme « / » : sans cela, les droits seraient vérifiés sur un autre chemin
-        $path = str_replace('\\', '/', $path);
-        // On retire les slashs en début et fin de chaîne
-        $path = trim($path, '/');
-        // On retire les chemins relatifs
-        $path = str_replace('..', '', $path);
-        // On retire les . qui sont seul dans la chaîne, en vérifiant qu'il n'y a pas de lettre avant ou après
-        $path = (string) preg_replace('/(?<!\w)\.(?!\w)/', '', $path);
-
-        // Les retraits ci-dessus peuvent laisser des slashs en trop, y compris au début
-        return trim((string) preg_replace('~/+~', '/', $path), '/');
+        return DirectoryAccess::normalizePath($path);
     }
-    #[Route('/files/file-edit-permission/{parentDir}', name: 'app_files_file_edit_permission')]
-    #[IsGranted('ROLE_USER')]
-    public function fileRead(#[MapEntity(mapping: ['parentDir' => 'name'])] ParentDirectory $parentDir, Request $request): Response
-    {
-        /**
-         * @var User $user
-         */
-        $user = $this->getUser();
 
-        // 2 possibilités : soit l'utilisateur est le créateur du dossier, soit le dossier est public et l'utilisateur a le role Conseil d'administration
-        // Si ce n'est pas le cas, on redirige vers la page d'accueil
-        if ($parentDir->getUserCreated() !== $user) {
-            if ($parentDir->isPublic() && $this->accessGroupRepository->getHighestRole() !== $user->getAccessGroup()) {
-                $this->addFlash('error', 'Vous n\'avez pas le droit de modifier les permissions de ce dossier.');
-                return $this->redirectToRoute('app_files_index');
-            } elseif (!$parentDir->isPublic()) {
-                $this->addFlash('error', 'Vous n\'avez pas le droit de modifier les permissions de ce dossier.');
-                return $this->redirectToRoute('app_files_index');
-            }
+    /**
+     * Le dossier contient un sous-dossier aux droits plus stricts : le supprimer ou le déplacer toucherait à son contenu.
+     */
+    private function refuseTree(string $path): RedirectResponse
+    {
+        $this->addFlash('error', 'Ce dossier contient un sous-dossier que vous n\'avez pas le droit de modifier.');
+
+        return $this->redirectToRoute('app_files_index', ['path' => $this->normalizePath(dirname($path))]);
+    }
+
+    /**
+     * @throws FilesystemException
+     */
+    #[Route('/files/file-edit-permission', name: 'app_files_file_edit_permission')]
+    #[IsGranted('ROLE_USER')]
+    public function fileRead(#[MapQueryParameter('path')] string $path, Request $request): Response
+    {
+        $path = $this->normalizePath($path);
+        $parentDir = $this->access->find($path);
+
+        if (!$parentDir instanceof ParentDirectory || !$this->filesystem->directoryExists($path)) {
+            throw $this->createNotFoundException("Ce dossier n'existe pas !");
+        }
+
+        if (!$this->access->canEditPermissions($parentDir)) {
+            $this->addFlash('error', 'Vous n\'avez pas le droit de modifier les permissions de ce dossier.');
+
+            return $this->redirectToRoute('app_files_index');
+        }
+
+        $folderPath = $this->normalizePath(dirname($path));
+        $inheritedFrom = null;
+
+        // Le sous-dossier hérite encore : ses propres droits partent d'une copie, enregistrée à l'envoi du formulaire
+        if ($parentDir->getName() !== $path) {
+            $inheritedFrom = $parentDir->getName();
+            $parentDir = $parentDir->copyFor($path);
         }
 
         $form = $this->createForm(FilePermissionType::class, $parentDir);
@@ -647,13 +626,48 @@ class FilesController extends AbstractController
 
             $this->addFlash('success', 'Les permissions ont bien été modifiées.');
 
-            return $this->redirectToRoute('app_files_index');
+            return $this->redirectToRoute('app_files_index', ['path' => $folderPath]);
         }
 
         return $this->render('files/file_edit.html.twig', [
             'parentDir' => $parentDir,
+            'folderPath' => $folderPath,
+            'inheritedFrom' => $inheritedFrom,
             'form' => $form->createView(),
         ]);
+    }
+
+    /**
+     * Retire les droits propres d'un sous-dossier, qui reprend ceux du dossier parent.
+     */
+    #[Route('/files/reset-permission', name: 'app_files_reset_permission', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function resetPermission(#[MapQueryParameter('path')] string $path, Request $request): RedirectResponse
+    {
+        $path = $this->normalizePath($path);
+        $directory = $this->parentDirectoryRepository->findOneBy(['name' => $path]);
+
+        if (!$this->isCsrfTokenValid('reset_permission', $request->request->getString('_token'))
+            || !str_contains($path, '/')
+            || !$this->access->canEditPermissions($directory)
+        ) {
+            $this->addFlash('error', 'Action non autorisée.');
+
+            return $this->redirectToRoute('app_files_index');
+        }
+
+        $oldPermissions = true === $directory?->isPublic() ? 'public' : 'private';
+        if ($directory instanceof ParentDirectory) {
+            $this->entityManager->remove($directory);
+            $this->entityManager->flush();
+        }
+
+        $newPermissions = true === $this->access->find($path)?->isPublic() ? 'public' : 'private';
+        $this->actionLogger->logPermissionChange($path, $oldPermissions, $newPermissions);
+
+        $this->addFlash('success', 'Le dossier reprend les permissions de son dossier parent.');
+
+        return $this->redirectToRoute('app_files_index', ['path' => $this->normalizePath(dirname($path))]);
     }
     /**
      * @throws FilesystemException
@@ -664,11 +678,12 @@ class FilesController extends AbstractController
     {
         $path = $this->normalizePath($path);
 
-        $realPath = explode('/', $path);
-        $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
-
-        if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
+        if (!$this->access->canWrite($path)) {
             throw $this->createNotFoundException("Vous n'avez pas le droit de déplacer ce fichier !");
+        }
+
+        if (!$this->access->canWriteTree($path)) {
+            return $this->refuseTree($path);
         }
         $fileInfo = [];
 
@@ -736,7 +751,7 @@ class FilesController extends AbstractController
                 }
 
                 $name = explode('/', $newPath)[0];
-                $parentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => $name]);
+                $parentDirectory = $this->access->find($newPath);
 
                 // Un dossier présent sur le disque mais inconnu en base n'appartient pas à celui qui le vise
                 if ($parentDirectory instanceof ParentDirectory
@@ -778,8 +793,11 @@ class FilesController extends AbstractController
                     $finalPath = $this->generateUniqueFilename($this->filesystem, $newPath, basename($path));
                 }
 
-                $name = explode('/', $this->normalizePath($finalPath))[0];
-                $parentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => $name]);
+                $finalPath = $this->normalizePath($finalPath);
+                $name = explode('/', $finalPath)[0];
+                $parentDirectory = $this->access->find($finalPath);
+                // Un sous-dossier déplacé à la racine garde ses propres droits, s'il en a
+                $keepsItsRights = !str_contains($finalPath, '/') && null !== $this->parentDirectoryRepository->findOneBy(['name' => $path]);
 
                 if ($parentDirectory instanceof ParentDirectory
                     ? !$this->isGranted('file_write', $parentDirectory)
@@ -793,7 +811,7 @@ class FilesController extends AbstractController
                         'fileinfo' => $fileInfo,
                         'folderPath' => $folderPath,
                     ]);
-                } elseif (null === $parentDirectory) {
+                } elseif (null === $parentDirectory && !$keepsItsRights) {
                     /**
                      * @var User $user
                      */
@@ -809,20 +827,14 @@ class FilesController extends AbstractController
 
                 $this->filesystem->move($path, $finalPath);
 
+                $this->access->moveRights($path, $finalPath);
+
                 $this->actionLogger->logFolderMove(
                     $path,
                     $finalPath
                 );
 
-                // Si on déplace un dossier de premier niveau, supprimer son ParentDirectory.
-                // Le chemin entier est comparé : un sous-dossier peut porter le nom d'un dossier racine.
-                $oldParentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => $path]);
-                if ($oldParentDirectory instanceof ParentDirectory) {
-                    $this->entityManager->remove($oldParentDirectory);
-                    $this->entityManager->flush();
-                }
-
-                $redirectPath = $this->normalizePath($finalPath);
+                $redirectPath = $finalPath;
             }
 
             return $this->redirectToRoute('app_files_index', [
@@ -871,9 +883,7 @@ class FilesController extends AbstractController
             }
 
             // Vérifier les permissions, y compris quand l'élément est lui-même un dossier racine
-            $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => explode('/', $file)[0]]);
-
-            if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
+            if (!$this->access->canWriteTree($file)) {
                 $errors[] = basename($file) . ' (permissions insuffisantes)';
                 continue;
             }
@@ -884,20 +894,9 @@ class FilesController extends AbstractController
                     $this->actionLogger->logFileDelete($file);
                     ++$deletedCount;
                 } elseif ($defaultAdapter->directoryExists($file)) {
-                    // Vérifier si c'est un ParentDirectory (dossier à la racine)
-                    $isRootDirectory = !str_contains($file, '/');
-
-                    if ($isRootDirectory) {
-                        // Supprimer le ParentDirectory de la base de données
-                        $parentDirEntity = $this->parentDirectoryRepository->findOneBy(['name' => $file]);
-                        if (null !== $parentDirEntity) {
-                            $this->entityManager->remove($parentDirEntity);
-                            $this->entityManager->flush();
-                        }
-                    }
-
                     $defaultAdapter->deleteDirectory($file);
                     $this->actionLogger->logFolderDelete($file);
+                    $this->access->removeRights($file);
                     ++$deletedCount;
                 }
             } catch (\Exception) {
@@ -1002,22 +1001,15 @@ class FilesController extends AbstractController
                 }
 
                 // Vérifier les permissions source, y compris quand l'élément est lui-même un dossier racine
-                $sourceParentDir = $this->parentDirectoryRepository->findOneBy(['name' => explode('/', $file)[0]]);
-
-                if (null === $sourceParentDir || !$this->isGranted('file_write', $sourceParentDir)) {
+                if (!$this->access->canWriteTree($file)) {
                     $errors[] = basename($file) . ' (permissions source insuffisantes)';
                     continue;
                 }
 
                 // Vérifier les permissions destination
-                $destPath = explode('/', $destination);
-                if (count($destPath) > 0) {
-                    $destParentDir = $this->parentDirectoryRepository->findOneBy(['name' => $destPath[0]]);
-
-                    if (null === $destParentDir || !$this->isGranted('file_write', $destParentDir)) {
-                        $errors[] = basename($file) . ' (permissions destination insuffisantes)';
-                        continue;
-                    }
+                if (!$this->access->canWrite($destination)) {
+                    $errors[] = basename($file) . ' (permissions destination insuffisantes)';
+                    continue;
                 }
 
                 try {
@@ -1041,11 +1033,7 @@ class FilesController extends AbstractController
                         $this->copyDirectory($defaultAdapter, $file, $newPath);
                         $defaultAdapter->deleteDirectory($file);
 
-                        // Ce n'est plus un dossier racine : ses anciens droits ne doivent pas resservir
-                        if ($sourceParentDir->getName() === $file) {
-                            $this->entityManager->remove($sourceParentDir);
-                            $this->entityManager->flush();
-                        }
+                        $this->access->moveRights($file, $newPath);
 
                         $this->actionLogger->logFolderMove($file, $newPath);
                         ++$movedCount;

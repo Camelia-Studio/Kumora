@@ -225,13 +225,13 @@ templates/
 
 - **User** : Utilisateurs avec groupes d'accès et suivi de connexion
 - **AccessGroup** : Groupes d'accès avec icônes personnalisables  
-- **ParentDirectory** : Dossiers racine avec permissions
+- **ParentDirectory** : Dossiers avec leurs propres permissions (tous les dossiers racine, et certains sous-dossiers), retrouvés par leur chemin
 - **ParentDirectoryPermission** : Permissions granulaires par dossier
 
 ### Système de permissions
 
 1. **Permissions par groupe** : Chaque groupe a des droits sur certains dossiers
-2. **Héritage** : Les sous-dossiers héritent des permissions du parent
+2. **Héritage** : Les sous-dossiers héritent des permissions du parent, sauf s'ils ont les leurs, qui les remplacent
 3. **Lecture/Écriture** : Permissions distinctes pour consulter et modifier
 4. **Isolation** : Les utilisateurs ne voient que leurs dossiers autorisés
 
