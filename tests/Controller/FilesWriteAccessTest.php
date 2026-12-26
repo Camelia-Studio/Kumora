@@ -202,6 +202,144 @@ final class FilesWriteAccessTest extends WebTestCase
         yield 'suppression' => ['/files/file-delete?filename=Prive%5Csecret.txt'];
     }
 
+    public function testBulkDeleteSkipsForbiddenItems(): void
+    {
+        $this->bulkDelete(['Prive', 'Prive/secret.txt', 'Membre/note.txt']);
+
+        self::assertResponseRedirects();
+        self::assertFileExists($this->uploads . '/Prive/secret.txt');
+        self::assertFileDoesNotExist($this->uploads . '/Membre/note.txt');
+        self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+    }
+
+    public function testBulkDeleteRemovesOwnRootDirectory(): void
+    {
+        $this->bulkDelete(['Membre']);
+
+        self::assertResponseRedirects();
+        self::assertDirectoryDoesNotExist($this->uploads . '/Membre');
+        self::assertSame(['Prive'], $this->rootDirectoryNames());
+    }
+
+    public function testBulkMoveSkipsForbiddenItems(): void
+    {
+        $this->bulkMove(['Prive', 'Prive/secret.txt', 'Membre/note.txt'], 'Membre/sous');
+
+        self::assertResponseRedirects();
+        self::assertFileExists($this->uploads . '/Prive/secret.txt');
+        self::assertDirectoryDoesNotExist($this->uploads . '/Membre/sous/Prive');
+        self::assertFileDoesNotExist($this->uploads . '/Membre/sous/secret.txt');
+        self::assertFileExists($this->uploads . '/Membre/sous/note.txt');
+        self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+    }
+
+    public function testBulkMoveToAForbiddenDirectoryIsRefused(): void
+    {
+        $before = $this->snapshot();
+        $this->bulkMove(['Membre/note.txt'], 'Prive');
+
+        self::assertSame($before, $this->snapshot());
+    }
+
+    public function testBulkMoveOfOwnRootDirectoryRemovesItsAccess(): void
+    {
+        $this->createDirectory('', 'Second');
+        self::assertSame(['Membre', 'Prive', 'Second'], $this->rootDirectoryNames());
+
+        $this->bulkMove(['Second'], 'Membre');
+
+        self::assertFileExists($this->uploads . '/Membre/Second/.gitkeep');
+        self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+    }
+
+    public function testCreateDirectoryStillWorks(): void
+    {
+        $this->createDirectory('Membre', 'album');
+        self::assertResponseRedirects();
+        self::assertFileExists($this->uploads . '/Membre/album/.gitkeep');
+
+        $this->createDirectory('Membre/sous', 'album');
+        self::assertResponseRedirects();
+        self::assertFileExists($this->uploads . '/Membre/sous/album/.gitkeep');
+    }
+
+    #[DataProvider('provideCreateDirectoryInAForbiddenDirectoryIsRefusedCases')]
+    public function testCreateDirectoryInAForbiddenDirectoryIsRefused(string $base): void
+    {
+        $this->client->request('GET', '/files/create-directory?base=' . rawurlencode($base));
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideCreateDirectoryInAForbiddenDirectoryIsRefusedCases(): iterable
+    {
+        yield 'dossier racine' => ['Prive'];
+        yield 'sous-dossier' => ['Prive/sous'];
+        yield 'dossier inconnu' => ['Inconnu'];
+    }
+
+    #[DataProvider('provideInvalidDirectoryNameIsRefusedCases')]
+    public function testInvalidDirectoryNameIsRefused(string $base, string $name): void
+    {
+        $before = $this->snapshot();
+        $this->createDirectory($base, $name);
+
+        self::assertFalse($this->client->getResponse()->isRedirection());
+        self::assertSelectorExists('[name="create_directory[name]"]');
+        self::assertSame($before, $this->snapshot());
+        self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideInvalidDirectoryNameIsRefusedCases(): iterable
+    {
+        yield 'dossier voisin, antislash' => ['Membre', '..\\Prive\\intrus'];
+        yield 'dossier voisin' => ['Membre', '../Prive/intrus'];
+        yield 'depuis la racine' => ['', 'Prive\\intrus'];
+        yield 'remontée' => ['Membre', '..'];
+        yield 'vide' => ['Membre', ''];
+    }
+
+    public function testRootDirectoryCannotBeCreatedWithANameKnownOnlyInDatabase(): void
+    {
+        (new Filesystem())->remove($this->uploads . '/Prive');
+        $this->createDirectory('', 'Prive');
+
+        self::assertDirectoryDoesNotExist($this->uploads . '/Prive');
+        self::assertSame(['Membre', 'Prive'], $this->rootDirectoryNames());
+    }
+
+    /**
+     * @param list<string> $files
+     */
+    private function bulkDelete(array $files): void
+    {
+        $this->client->request('POST', '/files/bulk-delete', ['files' => json_encode($files), 'currentPath' => '']);
+    }
+
+    /**
+     * @param list<string> $files
+     */
+    private function bulkMove(array $files, string $destination): void
+    {
+        $this->client->request('POST', '/files/bulk-move', ['files' => json_encode($files), 'currentPath' => '']);
+        $crawler = $this->client->request('GET', '/files/bulk-move');
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->filter('form[name="move_file"]')->form(['move_file[path]' => $destination]));
+    }
+
+    private function createDirectory(string $base, string $name): void
+    {
+        $this->client->request('GET', '/files/create-directory?base=' . rawurlencode($base));
+        self::assertResponseIsSuccessful();
+        $this->client->submitForm('Créer', ['create_directory[name]' => $name]);
+    }
+
     private function createUser(string $email, AccessGroup $group): User
     {
         return (new User())

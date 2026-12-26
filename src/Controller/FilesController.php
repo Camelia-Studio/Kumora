@@ -252,7 +252,8 @@ class FilesController extends AbstractController
         $basePath = $this->normalizePath($basePath);
         $realPath = explode('/', $basePath);
 
-        if (count($realPath) > 1) {
+        // Tout le monde peut créer un dossier racine, mais pas écrire dans celui d'un autre
+        if ('' !== $basePath) {
             $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
             if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
                 throw $this->createNotFoundException("Vous n'avez pas le droit de créer de sous-dossier dans ce dossier !");
@@ -270,11 +271,10 @@ class FilesController extends AbstractController
 
             $name = $data['name'];
 
-            if (count(explode('/', (string) $name)) > 1) {
-                $name = explode('/', (string) $name)[0];
-            }
-
-            if ($defaultAdapter->directoryExists($basePath . '/' . $name)) {
+            // Les droits d'un dossier racine sont retrouvés par son nom : il doit être libre en base aussi
+            if ($defaultAdapter->has($basePath . '/' . $name)
+                || ($isRootDirectory && null !== $this->parentDirectoryRepository->findOneBy(['name' => $name]))
+            ) {
                 $this->addFlash('error', 'Le dossier existe déjà.');
 
                 return $this->redirectToRoute('app_files_index', [
@@ -844,15 +844,12 @@ class FilesController extends AbstractController
                 continue;
             }
 
-            // Vérifier les permissions
-            $realPath = explode('/', $file);
-            if (count($realPath) > 1) {
-                $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
+            // Vérifier les permissions, y compris quand l'élément est lui-même un dossier racine
+            $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => explode('/', $file)[0]]);
 
-                if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
-                    $errors[] = basename($file) . ' (permissions insuffisantes)';
-                    continue;
-                }
+            if (null === $parentDir || !$this->isGranted('file_write', $parentDir)) {
+                $errors[] = basename($file) . ' (permissions insuffisantes)';
+                continue;
             }
 
             try {
@@ -978,15 +975,12 @@ class FilesController extends AbstractController
                     continue;
                 }
 
-                // Vérifier les permissions source
-                $realPath = explode('/', $file);
-                if (count($realPath) > 1) {
-                    $sourceParentDir = $this->parentDirectoryRepository->findOneBy(['name' => $realPath[0]]);
+                // Vérifier les permissions source, y compris quand l'élément est lui-même un dossier racine
+                $sourceParentDir = $this->parentDirectoryRepository->findOneBy(['name' => explode('/', $file)[0]]);
 
-                    if (null === $sourceParentDir || !$this->isGranted('file_write', $sourceParentDir)) {
-                        $errors[] = basename($file) . ' (permissions source insuffisantes)';
-                        continue;
-                    }
+                if (null === $sourceParentDir || !$this->isGranted('file_write', $sourceParentDir)) {
+                    $errors[] = basename($file) . ' (permissions source insuffisantes)';
+                    continue;
                 }
 
                 // Vérifier les permissions destination
@@ -1020,6 +1014,13 @@ class FilesController extends AbstractController
                         // Pour les dossiers, on doit les copier puis supprimer l'original
                         $this->copyDirectory($defaultAdapter, $file, $newPath);
                         $defaultAdapter->deleteDirectory($file);
+
+                        // Ce n'est plus un dossier racine : ses anciens droits ne doivent pas resservir
+                        if ($sourceParentDir->getName() === $file) {
+                            $this->entityManager->remove($sourceParentDir);
+                            $this->entityManager->flush();
+                        }
+
                         $this->actionLogger->logFolderMove($file, $newPath);
                         ++$movedCount;
                     }
