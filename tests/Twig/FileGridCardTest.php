@@ -71,7 +71,6 @@ final class FileGridCardTest extends KernelTestCase
             'parentDirectory' => $this->directory,
             'selectedFiles' => [],
             'search' => '',
-            'atRoot' => $atRoot,
         ])->crawler();
 
         $desktop = $crawler->filter('.bo-file-overlay > [title]')->each(static fn (Crawler $node): string => (string) $node->attr('title'));
@@ -89,7 +88,7 @@ final class FileGridCardTest extends KernelTestCase
         yield 'fichier, écriture' => ['owner', 'file', false, ['Voir', 'Copier le lien', 'Télécharger', 'Renommer', 'Déplacer', 'Supprimer']];
         yield 'fichier, lecture seule' => ['reader', 'file', false, ['Voir', 'Copier le lien', 'Télécharger']];
         yield 'dossier racine, écriture' => ['owner', 'dir', true, ['Modifier les permissions', 'Renommer', 'Déplacer', 'Supprimer']];
-        yield 'sous-dossier, écriture' => ['owner', 'dir', false, ['Renommer', 'Déplacer', 'Supprimer']];
+        yield 'sous-dossier, écriture' => ['owner', 'dir', false, ['Modifier les permissions', 'Renommer', 'Déplacer', 'Supprimer']];
         yield 'dossier racine, lecture seule' => ['reader', 'dir', true, []];
     }
 

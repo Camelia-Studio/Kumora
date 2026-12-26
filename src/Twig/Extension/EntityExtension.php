@@ -15,6 +15,7 @@ class EntityExtension extends AbstractExtension
     {
         return [
             new TwigFunction('get_parent_dir', [EntityExtensionRuntime::class, 'getParentDir']),
+            new TwigFunction('can_edit_permissions', [EntityExtensionRuntime::class, 'canEditPermissions']),
         ];
     }
 }

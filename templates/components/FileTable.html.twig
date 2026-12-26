@@ -138,7 +138,7 @@
                     </thead>
                     <tbody>
                         {% for file in this.files %}
-                            {% set parentDirectory = this.parentDir ?? get_parent_dir(file.path) %}
+                            {% set parentDirectory = get_parent_dir(file.path) %}
                             {% set is_file = file.type == 'file' %}
                             {% set name = file.path|basename %}
 
@@ -214,8 +214,8 @@
                                             <button type="button" title="Permet de voir le fichier" onclick="openPreviewModal('{{ name|e('js') }}', '{{ file.previewUrl|e('js') }}', '{{ file.url|e('js') }}')" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:eye" /></button>
                                             <button type="button" title="Permet de copier le lien de prévisualisation du fichier" onclick="navigator.clipboard.writeText('{{ file.previewUrl|e('js') }}'); customAlert('Lien copié avec succès !', 'Copie réussie')" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:clipboard" /></button>
                                             <a title="Permet de télécharger le fichier" href="{{ file.url }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:download" /></a>
-                                        {% elseif this.parentDir == null and (parentDirectory.userCreated == app.user or (parentDirectory.isPublic and app.user.accessGroup == getHighestRole())) %}
-                                            <a title="Permet de modifier les permissions du dossier" href="{{ path('app_files_file_edit_permission', { parentDir: parentDirectory.name }) }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:shield" /></a>
+                                        {% elseif can_edit_permissions(parentDirectory) %}
+                                            <a title="Permet de modifier les permissions du dossier" href="{{ path('app_files_file_edit_permission', { path: file.path }) }}" class="bo-icon-btn"><twig:ux:icon name="fa6-solid:shield" /></a>
                                         {% endif %}
                                         {% if is_granted('file_write', parentDirectory) %}
                                             {% set kind = is_file ? 'fichier' : 'dossier' %}
@@ -233,13 +233,12 @@
         {% else %}
             <div class="bo-file-grid">
                 {% for file in this.files %}
-                    {% set parentDirectory = this.parentDir ?? get_parent_dir(file.path) %}
+                    {% set parentDirectory = get_parent_dir(file.path) %}
                     <twig:FileGridCard
                         :file="file"
                         :parentDirectory="parentDirectory"
                         :selectedFiles="selectedFiles"
                         :search="search"
-                        :atRoot="this.parentDir == null"
                     />
                 {% endfor %}
             </div>
@@ -268,13 +267,12 @@
 
         <div class="bo-file-grid">
             {% for file in this.files %}
-                {% set parentDirectory = this.parentDir ?? get_parent_dir(file.path) %}
+                {% set parentDirectory = get_parent_dir(file.path) %}
                 <twig:FileGridCard
                     :file="file"
                     :parentDirectory="parentDirectory"
                     :selectedFiles="selectedFiles"
                     :search="search"
-                    :atRoot="this.parentDir == null"
                 />
             {% endfor %}
         </div>

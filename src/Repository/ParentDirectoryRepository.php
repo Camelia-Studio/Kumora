@@ -18,6 +18,46 @@ class ParentDirectoryRepository extends ServiceEntityRepository
         parent::__construct($registry, ParentDirectory::class);
     }
 
+    /**
+     * Le dossier du chemin, ou le plus proche au-dessus.
+     */
+    public function findClosest(string $path): ?ParentDirectory
+    {
+        $names = [];
+        $name = '';
+        foreach (explode('/', $path) as $part) {
+            $name = '' === $name ? $part : $name . '/' . $part;
+            $names[] = $name;
+        }
+
+        $closest = null;
+        foreach ($this->findBy(['name' => $names]) as $directory) {
+            if (null === $closest || strlen((string) $directory->getName()) > strlen((string) $closest->getName())) {
+                $closest = $directory;
+            }
+        }
+
+        return $closest;
+    }
+
+    /**
+     * Les sous-dossiers du chemin, à toute profondeur, qui ont leurs propres droits.
+     *
+     * @return list<ParentDirectory>
+     */
+    public function findInside(string $path): array
+    {
+        $prefix = $path . '/';
+
+        // Pas de LIKE : il ignore la casse avec SQLite, et « _ » ou « % » peuvent figurer dans un nom
+        return array_values($this->createQueryBuilder('p')
+            ->andWhere('SUBSTRING(p.name, 1, :length) = :prefix')
+            ->setParameter('length', mb_strlen($prefix))
+            ->setParameter('prefix', $prefix)
+            ->getQuery()
+            ->getResult());
+    }
+
     //    /**
     //     * @return ParentDirectory[] Returns an array of ParentDirectory objects
     //     */

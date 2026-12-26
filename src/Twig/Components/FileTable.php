@@ -6,10 +6,11 @@ namespace App\Twig\Components;
 
 use App\Entity\ParentDirectory;
 use App\Entity\User;
-use App\Repository\ParentDirectoryRepository;
+use App\Service\DirectoryAccess;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
+use League\Flysystem\StorageAttributes;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -25,7 +26,7 @@ final class FileTable
     public function __construct(
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly Filesystem $defaultAdapter,
-        private readonly ParentDirectoryRepository $parentDirectoryRepository,
+        private readonly DirectoryAccess $access,
         private readonly Security $security,
         private readonly EntityManagerInterface $entityManager,
     ) {
@@ -67,20 +68,14 @@ final class FileTable
      */
     public function getFiles(): array
     {
-        $this->path = $this->normalizePath($this->path);
+        $this->path = DirectoryAccess::normalizePath($this->path);
 
         if ('' !== $this->path) {
-            $pathExploded = explode('/', $this->path);
+            $this->parentDir = $this->access->find($this->path);
 
-            $this->parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $pathExploded[0]]);
-
-            if (!$this->parentDir instanceof \App\Entity\ParentDirectory || !$this->defaultAdapter->directoryExists($this->path)) {
+            if (!$this->defaultAdapter->directoryExists($this->path) || !$this->access->canReach($this->path)) {
                 $this->path = '';
-                return [];
-            }
-
-            if (!$this->security->isGranted('file_read', $this->parentDir)) {
-                $this->path = '';
+                $this->parentDir = null;
                 return [];
             }
         }
@@ -92,20 +87,9 @@ final class FileTable
         foreach ($files as $file) {
             $filename = basename((string)$file['path']);
             if (!str_starts_with($filename, '.')) {
-                // On vérifie si l'utilisateur a le droit d'accéder au fichier (vérifier que owner_role du parentDirectory correspondant est bien le folderRole de l'utilisateur)
-                $pathFile = explode('/', (string)$file['path']);
-                if ('' !== $this->path) {
-                    $parentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => $pathFile[0]]);
-
-                    if (null === $parentDirectory || !$this->security->isGranted('file_read', $parentDirectory)) {
-                        continue;
-                    }
-                } elseif ('file' !== $file['type']) {
-                    $parentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => $filename]);
-
-                    if (null === $parentDirectory || !$this->security->isGranted('file_read', $parentDirectory)) {
-                        continue;
-                    }
+                // Les fichiers à la racine n'ont pas de droits : tout le monde les voit
+                if (('' !== $this->path || 'file' !== $file['type']) && !$this->isVisible($file)) {
+                    continue;
                 }
 
                 $realFiles[] = [
@@ -135,21 +119,12 @@ final class FileTable
         return $realFiles;
     }
 
-    private function normalizePath(string $path): string
+    /**
+     * Un dossier est visible aussi quand il faut le traverser pour atteindre un sous-dossier lisible.
+     */
+    private function isVisible(StorageAttributes $file): bool
     {
-        // On retire les slashs en début et fin de chaîne
-        $path = trim($path, '/');
-        // On retire les chemins relatifs
-        $path = str_replace('..', '', $path);
-        // On retire les . qui sont seul dans la chaîne, en vérifiant qu'il n'y a pas de lettre avant ou après
-        $path = preg_replace('/(?<!\w)\.(?!\w)/', '', $path);
-
-        // On retire le point au début de la chaîne
-        if (str_starts_with((string) $path, '.')) {
-            $path = substr((string) $path, 1);
-        }
-
-        return str_replace('//', '/', $path);
+        return $file->isDir() ? $this->access->canReach($file->path()) : $this->access->canRead($file->path());
     }
 
     private function calculateSize(): int
@@ -273,10 +248,7 @@ final class FileTable
             }
 
             // Vérifier les permissions
-            $pathFile = explode('/', (string) $file['path']);
-            $parentDirectory = $this->parentDirectoryRepository->findOneBy(['name' => $pathFile[0]]);
-
-            if (null === $parentDirectory || !$this->security->isGranted('file_read', $parentDirectory)) {
+            if (!$this->isVisible($file)) {
                 continue;
             }
 

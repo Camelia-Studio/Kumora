@@ -5,22 +5,23 @@ declare(strict_types=1);
 namespace App\Twig\Runtime;
 
 use App\Entity\ParentDirectory;
-use App\Repository\ParentDirectoryRepository;
+use App\Service\DirectoryAccess;
 use Twig\Extension\RuntimeExtensionInterface;
 
 class EntityExtensionRuntime implements RuntimeExtensionInterface
 {
     public function __construct(
-        private readonly ParentDirectoryRepository $parentDirectoryRepository
+        private readonly DirectoryAccess $access
     ) {
     }
 
     public function getParentDir(string $value): ?ParentDirectory
     {
-        // Extraire le premier segment du chemin (le nom du ParentDirectory)
-        $pathParts = explode('/', $value);
-        $parentDirName = $pathParts[0];
+        return $this->access->find($value);
+    }
 
-        return $this->parentDirectoryRepository->findOneBy(['name' => $parentDirName]);
+    public function canEditPermissions(?ParentDirectory $directory): bool
+    {
+        return $this->access->canEditPermissions($directory);
     }
 }

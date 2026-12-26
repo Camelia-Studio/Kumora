@@ -37,10 +37,7 @@ class UserActionLogger
         // Enrichir les métadonnées avec l'info public/privé du dossier
         $metadata ??= [];
         if (null !== $targetPath && '' !== $targetPath) {
-            $pathParts = explode('/', $targetPath);
-            $rootFolderName = $pathParts[0];
-
-            $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $rootFolderName]);
+            $parentDir = $this->parentDirectoryRepository->findClosest($targetPath);
 
             // Stocker si c'est un dossier public ou non
             // Si pas de ParentDirectory, considérer comme public (dossier normal, pas de partage)
@@ -337,10 +334,7 @@ class UserActionLogger
             return true;
         }
 
-        $pathParts = explode('/', $path);
-        $rootFolderName = $pathParts[0];
-
-        $parentDir = $this->parentDirectoryRepository->findOneBy(['name' => $rootFolderName]);
+        $parentDir = $this->parentDirectoryRepository->findClosest($path);
 
         if (null === $parentDir) {
             return true;
