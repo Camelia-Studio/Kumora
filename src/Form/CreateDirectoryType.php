@@ -13,6 +13,8 @@ use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Regex;
 
 class CreateDirectoryType extends AbstractType
 {
@@ -21,6 +23,15 @@ class CreateDirectoryType extends AbstractType
         $builder
             ->add('name', null, [
                 'label' => 'Nom du dossier',
+                'constraints' => [
+                    new NotBlank(message: 'Le nom ne peut pas être vide.'),
+                    // Un nom, jamais un chemin : même règle que pour le renommage
+                    new Regex(
+                        pattern: '~[/\\\\\p{C}]|\.\.|^\.$~u',
+                        message: 'Le nom ne peut contenir ni « / », ni « \ », ni « .. ».',
+                        match: false,
+                    ),
+                ],
             ])
         ;
 
