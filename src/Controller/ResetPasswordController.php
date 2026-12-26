@@ -10,6 +10,7 @@ use App\Form\ResetPasswordRequestFormType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,7 +28,11 @@ class ResetPasswordController extends AbstractController
     use ResetPasswordControllerTrait;
     public function __construct(
         private ResetPasswordHelperInterface $resetPasswordHelper,
-        private EntityManagerInterface $entityManager
+        private EntityManagerInterface $entityManager,
+        #[Autowire(env: 'MAILER_FROM_ADDRESS')]
+        private string $fromAddress,
+        #[Autowire(env: 'MAILER_FROM_NAME')]
+        private string $fromName,
     ) {
     }
     /**
@@ -156,7 +161,7 @@ class ResetPasswordController extends AbstractController
         }
 
         $email = (new TemplatedEmail())
-            ->from(new Address('contact@camelia-studio.org', 'Camélia Studio'))
+            ->from(new Address($this->fromAddress, $this->fromName))
             ->to((string) $user->getEmail())
             ->subject('Kumora - Votre demande de réinitialisation de mot de passe')
             ->htmlTemplate('reset_password/email.html.twig')

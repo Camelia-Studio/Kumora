@@ -136,6 +136,10 @@ DATABASE_URL="sqlite:///%env(resolve:DATA_DIR)%/kumora.db"
 
 # Mailer (pour réinitialisation mot de passe)
 MAILER_DSN=smtp://localhost:1025
+
+# Expéditeur : le compte SMTP doit être autorisé à envoyer avec cette adresse
+MAILER_FROM_ADDRESS=contact@camelia-studio.org
+MAILER_FROM_NAME="Camélia Studio"
 ```
 
 Sur une installation locale antérieure à `DATA_DIR`, déplacer `var/data.db` vers `data/kumora.db`, `uploads/` vers `data/uploads/` et `public/uploads/avatars/` vers `data/avatars/`.
