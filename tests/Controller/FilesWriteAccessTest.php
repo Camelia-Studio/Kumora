@@ -202,7 +202,7 @@ final class FilesWriteAccessTest extends WebTestCase
         yield 'suppression' => ['POST', '/files/file-delete?filename=Prive%5Csecret.txt'];
     }
 
-    #[DataProvider('provideDeleteCases')]
+    #[DataProvider('provideDeleteNeedsAPostWithAValidTokenCases')]
     public function testDeleteNeedsAPostWithAValidToken(string $uri, string $deleted): void
     {
         $before = $this->snapshot();
@@ -226,7 +226,7 @@ final class FilesWriteAccessTest extends WebTestCase
     /**
      * @return iterable<string, array{string, string}>
      */
-    public static function provideDeleteCases(): iterable
+    public static function provideDeleteNeedsAPostWithAValidTokenCases(): iterable
     {
         yield 'fichier' => ['/files/file-delete?filename=Membre/note.txt', 'Membre/note.txt'];
         yield 'sous-dossier' => ['/files/directory-delete?path=Membre/sous', 'Membre/sous'];
