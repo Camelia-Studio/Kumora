@@ -3,6 +3,6 @@ vendor/
 .env.local
 .env.*.local
 
-uploads/*
-!uploads/.gitkeep
+data/*
+!data/.gitkeep
 node_modules/

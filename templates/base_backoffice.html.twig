@@ -1,0 +1,53 @@
+{# Pages internes : fichiers, profil et administration. #}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        {% include 'partials/head.html.twig' %}
+        <meta name="robots" content="noindex, nofollow">
+        <title>Kumora - {% block title %}Fichiers{% endblock %}</title>
+        {% block stylesheets %}
+        {% endblock %}
+
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('backoffice') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body class="bo">
+        {% set current_route = app.current_route ?? '' %}
+        {% set in_access_groups = 'access_group' in current_route %}
+        {% set in_admin = in_access_groups or current_route starts with 'app_admin' %}
+
+        {% include 'partials/header_backoffice.html.twig' %}
+
+        <div class="bo-layout">
+            <nav class="bo-sidebar" aria-label="Navigation principale">
+                <a href="{{ path('app_files_index') }}" class="bo-sidebar-link{{ current_route starts with 'app_files' ? ' is-active' }}">Fichiers</a>
+                <a href="{{ path('app_profile') }}" class="bo-sidebar-link{{ current_route starts with 'app_profile' ? ' is-active' }}">Profil</a>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <p class="bo-eyebrow bo-sidebar-title">Administration</p>
+                    <a href="{{ path('app_admin_index') }}" class="bo-sidebar-link{{ current_route == 'app_admin_index' ? ' is-active' }}">Tableau de bord</a>
+                    <a href="{{ path('app_admin_user_index') }}" class="bo-sidebar-link{{ current_route starts with 'app_admin_user' ? ' is-active' }}">Utilisateurs</a>
+                    <a href="{{ path('app_admin_access_group_index') }}" class="bo-sidebar-link{{ in_access_groups ? ' is-active' }}">Groupes d'accès</a>
+                {% endif %}
+            </nav>
+
+            <main class="bo-main {% block main_class %}{% endblock %}">
+                {% block page_header %}
+                    <header class="bo-page-header">
+                        <h1 class="bo-page-title">{{ block('title') }}</h1>
+                        {% block page_actions %}{% endblock %}
+                    </header>
+                {% endblock %}
+
+                {% include 'partials/alerts.html.twig' %}
+
+                {% block body %}{% endblock %}
+
+                <p class="bo-footer">
+                    Site propulsé grâce à <a href="{{ get_env('GIT_URL') }}" class="bo-link">Kumora</a>, version {{ get_env('APP_VERSION', '0.0.1') }}
+                </p>
+            </main>
+        </div>
+        {% include 'partials/modals.html.twig' %}
+    </body>
+</html>

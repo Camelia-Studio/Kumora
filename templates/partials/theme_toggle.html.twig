@@ -1,0 +1,18 @@
+{# Bouton de bascule clair/sombre (assets/theme.js). Paramètre : class, classes CSS du bouton. #}
+<button
+    type="button"
+    class="{{ class }}"
+    data-theme-toggle
+    data-label-light="Activer le thème sombre"
+    data-label-dark="Activer le thème clair"
+    aria-label="Activer le thème sombre"
+    aria-pressed="false"
+>
+    <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+    </svg>
+    <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"></path>
+    </svg>
+</button>

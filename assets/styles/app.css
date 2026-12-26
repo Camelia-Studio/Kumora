@@ -1,128 +1,169 @@
-@import 'tailwindcss';
-
-@plugin "flowbite/plugin";
-
-@source '../../vendor/tales-from-a-dev/flowbite-bundle/templates/**/*.html.twig';
-@source "../node_modules/flowbite";
-
-@custom-variant dark (@media (prefers-color-scheme: dark));
-
-
 /*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+ * Charte graphique Camélia, reprise du site de Kiss-Shot : jetons de couleur et
+ * bases communes. Les composants sont dans vitrine.css (pages publiques) et
+ * backoffice.css (pages internes).
+ *
+ * Les composants n'utilisent que ces jetons, jamais une couleur en dur : c'est ce
+ * qui fait fonctionner le thème sombre (voir assets/theme.js).
+ */
+:root {
+    --cream: #fbf3ea;
+    --ivory: #fffaf4;
+    --ink: #241813;
+    --muted: #66544c;
+    --rose: #c41649;
+    --blush: #f5ded6;
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-    *,
-    ::after,
-    ::before,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
+    /* Jetons qui changent avec le thème (voir :root[data-theme="dark"]). */
+    --surface: #ffffff;
+    --deep: #241813;
+    --contrast-bg: var(--ink);
+    --contrast-fg: var(--ivory);
+    --bar: rgba(255, 255, 255, 0.88);
+    --bar-border: rgba(255, 255, 255, 0.6);
+    --line: rgba(36, 24, 19, 0.1);
+    --shadow: rgba(36, 24, 19, 0.1);
+    --code-bg: rgba(36, 24, 19, 0.06);
+    --input-border: rgba(36, 24, 19, 0.25);
+
+    --success-bg: #dff3e4;
+    --success-fg: #17572b;
+    --danger-bg: #fde2e4;
+    --danger-fg: #8a0f2f;
+    --warning-bg: #fbeccb;
+    --warning-fg: #7a4f00;
+
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Fraunces", Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --header-height: 4rem;
+    --sidebar-width: 15rem;
+
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    --cream: #161513;
+    --ivory: #201f1c;
+    --ink: #ece9e5;
+    --muted: #a3a09b;
+    --rose: #e6335f;
+    --blush: #2c2925;
+
+    --surface: #201f1c;
+    --deep: #0e0d0c;
+    --bar: rgba(32, 31, 28, 0.86);
+    --bar-border: rgba(255, 255, 255, 0.08);
+    --line: rgba(255, 255, 255, 0.1);
+    --shadow: rgba(0, 0, 0, 0.35);
+    --code-bg: rgba(255, 255, 255, 0.08);
+    --input-border: rgba(255, 255, 255, 0.18);
+
+    --success-bg: #163d24;
+    --success-fg: #7be3a0;
+    --danger-bg: #4a1620;
+    --danger-fg: #ff9db0;
+    --warning-bg: #40300f;
+    --warning-fg: #f0c46a;
+
+    color-scheme: dark;
+}
+
+/* L'en-tête des pages internes reste sombre dans les deux thèmes. */
+:root[data-theme="dark"] body.bo {
+    --contrast-bg: #0b0b0a;
+    --contrast-fg: #ece9e5;
+}
+
+/* Bases */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+pre {
+    margin: 0;
+}
+
+ul,
+ol {
+    padding: 0;
+    list-style: none;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+img,
+video {
+    display: block;
+    max-width: 100%;
+}
+
+svg {
+    display: block;
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
     }
-}
-.ts-control {
-    @apply !p-2.5;
-}
-
-.ts-wrapper:focus {
-    @apply rounded;
-}
-
-.ts-dropdown-content:focus {
-    @apply shadow-xl;
-}
-
-.ts-wrapper.plugin-remove_button .item {
-    @apply rounded-md;
-}
-.ts-wrapper.multi .ts-control > div {
-    @apply p-0 m-0 pl-1;
-}
-
-.ts-wrapper.plugin-remove_button .item .remove {
-    @apply border-none text-lg leading-none py-1 rounded-r-lg;
-}
-
-.ts-dropdown {
-    @apply rounded-md border border-solid border-t border-gray-600 shadow-xl;
-}
-
-.ts-dropdown [data-selectable].option:first-child {
-    @apply rounded-t-md;
-}
-
-.ts-dropdown [data-selectable].option:last-child {
-    @apply rounded-b-md;
-}
-.ts-dropdown .create:hover,
-.ts-dropdown .option:hover,
-.ts-dropdown .active{
-    @apply bg-gray-900 text-white;
-}
-
-.ts-dropdown .create:hover, .ts-dropdown .option:hover, .ts-dropdown .active, .ts-dropdown .active.create:hover {
-    background: var(--color-gray-900) !important;
-    color: white !important;
-}
-
-.ts-dropdown .active.create {
-    background: transparent !important;
-    color: white !important;
-}
-
-.create {
-    background: var(--color-gray-600) !important;
-    color: white !important;
-}
-
-
-
-.ts-wrapper .option .title {
-    display: block;
-}
-.ts-wrapper .option .url {
-    font-size: 12px;
-    display: block;
-    color: #a0a0a0;
-}
-
-.ts-dropdown-content {
-    @apply bg-gray-700 text-white border-gray-600;
-    border-radius: inherit;
-}
-
-.customDropDown {
-    @apply border text-sm rounded-lg bg-gray-700 border-gray-600 placeholder-gray-400 text-white cursor-default;
-}
-
-.ts-wrapper.single .ts-control, .ts-dropdown.single {
-    border-radius: 8px !important;
-    @apply bg-gray-700 border-gray-600 border-0;
-}
-
-.item {
-    @apply text-white bg-gray-900 border-gray-600 p-1 rounded-md;
-}
-
-.ts-wrapper.single .ts-control {
-    box-shadow: none !important;
-    background-image: none !important;
-}
-
-.ts-wrapper {
-    @apply p-0;
-}
-
-.ts-control, .ts-wrapper.single.input-active .ts-control {
-    background: transparent !important;
-    color: #fff !important;
-}
-
-.ts-dropdown, .ts-control, .ts-control input {
-    color: #fff !important;
 }

@@ -1,0 +1,38 @@
+name: Deploy
+
+# Lancement manuel, en plus de la mise en ligne automatique par release.yml.
+# Garder les mêmes réglages dans les deux fichiers.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag de la release (X.Y.Z), inutile pour clean-old
+        required: false
+      mode:
+        description: dry-run compare sans rien modifier, deploy met en ligne, clean-old supprime l'ancienne version
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - deploy
+          - clean-old
+
+jobs:
+  deploy:
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    uses: camelia-studio/ci-common/.gitea/workflows/deploy.yml@v1.3.0
+    with:
+      strategy: symfony
+      mode: ${{ inputs.mode }}
+      tag: ${{ inputs.tag }}
+      app_name: kumora
+      site_dir: kumora
+      data_dir: kumora_data
+      sqlite_database: kumora.db
+    secrets:
+      HOST: ${{ secrets.HOST }}
+      USERNAME: ${{ secrets.USERNAME }}
+      PASSWORD: ${{ secrets.PASSWORD }}

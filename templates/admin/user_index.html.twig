@@ -1,121 +1,57 @@
-{% extends 'base.html.twig' %}
+{% extends 'base_backoffice.html.twig' %}
+
+{% block title %}Liste des utilisateurs{% endblock %}
+
+{% block main_class %}bo-main-wide{% endblock %}
+
+{% block page_actions %}
+    <a href="{{ path('app_admin_user_create') }}" class="bo-btn bo-btn-primary">Créer un utilisateur</a>
+{% endblock %}
 
 {% block body %}
-<div class="container mx-auto px-4 md:px-8 lg:px-16 mt-4">
-    <div class="p-4 md:p-6 bg-white border border-gray-200 rounded-lg shadow-xs dark:bg-gray-800 dark:border-gray-700">
-        <h5 class="mb-4 text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Liste des utilisateurs</h5>
-        
-        <div class="flex flex-col lg:flex-row lg:justify-end gap-2 mb-4">
-            <a href="{{ path('app_admin_user_create') }}" class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 rounded-lg dark:bg-blue-600 dark:hover:bg-blue-700 focus:outline-none dark:focus:ring-blue-800 transition-colors w-full lg:w-auto">
-                <twig:ux:icon name="fa6-solid:user-plus" class="w-4 h-4 mr-2" />
-                Créer un utilisateur
-            </a>
-        </div>
-        
-        <div class="mb-4">
-            {{ include('partials/alerts.html.twig') }}
-        </div>
-
-        {# Desktop Table View #}
-        <div class="hidden lg:block relative overflow-x-auto shadow-md sm:rounded-lg">
-            <table class="w-full text-sm text-left rtl:text-right text-gray-500 dark:text-gray-400">
-                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+    <div class="bo-table-wrap">
+        <table class="bo-table">
+            <thead>
                 <tr>
-                    <th scope="col" class="px-6 py-3">Id</th>
-                    <th scope="col" class="px-6 py-3">Email</th>
-                    <th scope="col" class="px-6 py-3">Rôle</th>
-                    <th scope="col" class="px-6 py-3">Groupe d'accès</th>
-                    <th scope="col" class="px-6 py-3">Dernière connexion</th>
-                    <th scope="col" class="px-6 py-3">Actions</th>
+                    <th scope="col">Id</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Rôle</th>
+                    <th scope="col">Groupe d'accès</th>
+                    <th scope="col">Dernière connexion</th>
+                    <th scope="col">Actions</th>
                 </tr>
-                </thead>
-                <tbody>
+            </thead>
+            <tbody>
                 {% for user in users %}
-                    <tr class="odd:bg-white dark:odd:bg-gray-900 even:bg-gray-50 dark:even:bg-gray-800 border-b dark:border-gray-700">
-                        <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
-                            {{ user.id }}
-                        </th>
-                        <td class="px-6 py-4">{{ user.email }}</td>
-                        <td class="px-6 py-4">{{ user.roles[0] == 'ROLE_ADMIN' ? 'Administrateur' : 'Utilisateur' }}</td>
-                        <td class="px-6 py-4">{{ user.accessGroup.name ?? 'Aucun groupe d\'accès' }}</td>
-                        <td class="px-6 py-4">
-                            <span class="text-sm {{ user.lastLoginAt ? 'text-gray-600 dark:text-gray-400' : 'text-gray-400 dark:text-gray-500 italic' }}">
-                                {{ user.lastLoginAt|last_login_format }}
-                            </span>
+                    <tr>
+                        <td data-label="Id">{{ user.id }}</td>
+                        <td data-label="Email"><strong>{{ user.email }}</strong></td>
+                        <td data-label="Rôle">
+                            <div>
+                                {% if user.roles[0] == 'ROLE_ADMIN' %}
+                                    <span class="bo-tag">Administrateur</span>
+                                {% else %}
+                                    <span class="bo-tag bo-tag-neutral">Utilisateur</span>
+                                {% endif %}
+                            </div>
                         </td>
-                        <td class="px-6 py-4 flex gap-2 light:text-black">
-                            <a href="{{ path('app_admin_user_edit', { user: user.id }) }}" class="hover:text-blue-700 duration-300" title="Modifier l'utilisateur">
-                                <twig:ux:icon class="w-6 h-6" name="fa6-solid:pencil" />
-                            </a>
-                            <a href="{{ path('app_admin_user_delete', { user: user.id }) }}" class="hover:text-red-700 duration-300" title="Supprimer l'utilisateur" onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer l\'utilisateur {{ user.email|e('html')|e('js') }} ?', 'Supprimer l\'utilisateur').then(confirmed => { if (confirmed) { window.location.href = url } })">
-                                <twig:ux:icon class="w-6 h-6" name="fa6-solid:trash-can" />
-                            </a>
+                        <td data-label="Groupe d'accès">{{ user.accessGroup.name ?? 'Aucun groupe d\'accès' }}</td>
+                        <td data-label="Dernière connexion">
+                            <span{% if not user.lastLoginAt %} class="bo-muted"{% endif %}>{{ user.lastLoginAt|last_login_format }}</span>
+                        </td>
+                        <td data-label="Actions">
+                            <div class="bo-actions">
+                                <a href="{{ path('app_admin_user_edit', { user: user.id }) }}" class="bo-icon-btn" title="Modifier l'utilisateur">
+                                    <twig:ux:icon name="fa6-solid:pencil" />
+                                </a>
+                                <a href="{{ path('app_admin_user_delete', { user: user.id }) }}" class="bo-icon-btn bo-icon-btn-danger" title="Supprimer l'utilisateur" onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer l\'utilisateur {{ user.email|e('html')|e('js') }} ?', 'Supprimer l\'utilisateur').then(confirmed => { if (confirmed) { window.location.href = url } })">
+                                    <twig:ux:icon name="fa6-solid:trash-can" />
+                                </a>
+                            </div>
                         </td>
                     </tr>
                 {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        {# Mobile Card View #}
-        <div class="lg:hidden space-y-3">
-            {% for user in users %}
-                <div class="bg-white border border-gray-200 rounded-lg p-4 dark:bg-gray-800 dark:border-gray-700">
-                    {# User Header #}
-                    <div class="flex items-center gap-3 mb-3">
-                        <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center flex-shrink-0">
-                            <twig:ux:icon name="fa6-solid:user" class="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <h3 class="font-medium text-gray-900 dark:text-white truncate">{{ user.email }}</h3>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">ID: {{ user.id }}</p>
-                        </div>
-                    </div>
-
-                    {# User Details #}
-                    <div class="space-y-2 mb-4">
-                        <div class="flex justify-between">
-                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Rôle:</span>
-                            <span class="text-sm text-gray-900 dark:text-white">
-                                {{ user.roles[0] == 'ROLE_ADMIN' ? 'Administrateur' : 'Utilisateur' }}
-                            </span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Groupe:</span>
-                            <span class="text-sm text-gray-900 dark:text-white">
-                                {{ user.accessGroup.name ?? 'Aucun groupe d\'accès' }}
-                            </span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Dernière connexion:</span>
-                            <span class="text-sm {{ user.lastLoginAt ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500 italic' }}">
-                                {{ user.lastLoginAt|last_login_format }}
-                            </span>
-                        </div>
-                    </div>
-
-                    {# Actions #}
-                    <div class="flex gap-2 justify-end">
-                        <a href="{{ path('app_admin_user_edit', { user: user.id }) }}" 
-                           class="p-2 text-gray-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg duration-300 dark:text-gray-400 dark:hover:text-blue-500 dark:hover:bg-blue-900/20"
-                           title="Modifier l'utilisateur">
-                            <twig:ux:icon class="w-5 h-5" name="fa6-solid:pencil" />
-                        </a>
-                        <a href="{{ path('app_admin_user_delete', { user: user.id }) }}" 
-                           class="p-2 text-gray-600 hover:text-red-700 hover:bg-red-50 rounded-lg duration-300 dark:text-gray-400 dark:hover:text-red-500 dark:hover:bg-red-900/20"
-                           title="Supprimer l'utilisateur"
-                           onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer l\'utilisateur {{ user.email|e('html')|e('js') }} ?', 'Supprimer l\'utilisateur').then(confirmed => { if (confirmed) { window.location.href = url } })">
-                            <twig:ux:icon class="w-5 h-5" name="fa6-solid:trash-can" />
-                        </a>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
+            </tbody>
+        </table>
     </div>
-</div>
 {% endblock %}
-
-{% block title %}
-    Liste des utilisateurs
-{% endblock %}
-

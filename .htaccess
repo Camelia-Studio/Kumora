@@ -1,11 +1,5 @@
-<IfModule mod_rewrite.c>
-    RewriteEngine On
+RewriteEngine On
 
-    # Rediriger les assets
-    RewriteCond %{REQUEST_URI} ^/kumora/assets/
-    RewriteRule ^kumora/assets/(.*)$ assets/$1 [L]
+RewriteRule ^public(?:/|$) - [L]
 
-    # Rediriger toutes les autres requêtes vers le dossier public
-    RewriteCond %{REQUEST_URI} !^/kumora/public/
-    RewriteRule ^(.*)$ public/$1 [L]
-</IfModule>
+RewriteRule ^(.*)$ public/$1 [L]

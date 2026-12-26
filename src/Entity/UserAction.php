@@ -176,12 +176,12 @@ class UserAction
     public function getActionColor(): string
     {
         return match ($this->actionType) {
-            self::ACTION_FOLDER_CREATE, self::ACTION_FILE_UPLOAD => 'text-green-600 dark:text-green-400',
-            self::ACTION_FILE_MOVE, self::ACTION_FOLDER_MOVE => 'text-blue-600 dark:text-blue-400',
-            self::ACTION_FILE_RENAME, self::ACTION_FOLDER_RENAME => 'text-amber-600 dark:text-amber-400',
-            self::ACTION_FILE_DELETE, self::ACTION_FOLDER_DELETE => 'text-red-600 dark:text-red-400',
-            self::ACTION_PERMISSION_CHANGE => 'text-purple-600 dark:text-purple-400',
-            default => 'text-gray-600 dark:text-gray-400',
+            self::ACTION_FOLDER_CREATE, self::ACTION_FILE_UPLOAD => 'bo-tone-success',
+            self::ACTION_FILE_MOVE, self::ACTION_FOLDER_MOVE => 'bo-tone-move',
+            self::ACTION_FILE_RENAME, self::ACTION_FOLDER_RENAME => 'bo-tone-warning',
+            self::ACTION_FILE_DELETE, self::ACTION_FOLDER_DELETE => 'bo-tone-danger',
+            self::ACTION_PERMISSION_CHANGE => 'bo-tone-accent',
+            default => 'bo-tone-muted',
         };
     }
 }

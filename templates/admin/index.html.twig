@@ -1,138 +1,64 @@
-{% extends 'base.html.twig' %}
+{% extends 'base_backoffice.html.twig' %}
 
-{% block title %}Administration - Tableau de bord{% endblock %}
+{% block title %}Tableau de bord{% endblock %}
+
+{% block main_class %}bo-main-wide{% endblock %}
 
 {% block body %}
-    <div class="container mx-auto px-4 md:px-8 lg:px-16 mb-4">
-        <div class="mt-4">
-            <h1 class="text-2xl md:text-3xl font-bold mb-6 text-gray-900 dark:text-white">Tableau de bord administrateur</h1>
-
-            <!-- Statistiques générales -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm p-6">
-                    <div class="flex items-center">
-                        <div class="p-3 bg-blue-100 dark:bg-blue-900/20 rounded-full">
-                            <twig:ux:icon name="fa6-solid:users" class="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <div class="ml-4">
-                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total utilisateurs</p>
-                            <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ total_users }}</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm p-6">
-                    <div class="flex items-center">
-                        <div class="p-3 bg-green-100 dark:bg-green-900/20 rounded-full">
-                            <twig:ux:icon name="fa6-solid:chart-line" class="w-6 h-6 text-green-600 dark:text-green-400" />
-                        </div>
-                        <div class="ml-4">
-                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total actions</p>
-                            <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ total_actions }}</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm p-6">
-                    <div class="flex items-center">
-                        <div class="p-3 bg-purple-100 dark:bg-purple-900/20 rounded-full">
-                            <twig:ux:icon name="fa6-solid:clock" class="w-6 h-6 text-purple-600 dark:text-purple-400" />
-                        </div>
-                        <div class="ml-4">
-                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Moyenne par jour</p>
-                            <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ (total_actions / 30)|round }}</p>
-                        </div>
-                    </div>
+    <!-- Statistiques générales -->
+    <div class="bo-grid">
+        {% for stat in [
+            {label: 'Total utilisateurs', value: total_users, icon: 'fa6-solid:users'},
+            {label: 'Total actions', value: total_actions, icon: 'fa6-solid:chart-line'},
+            {label: 'Moyenne par jour', value: (total_actions / 30)|round, icon: 'fa6-solid:clock'},
+        ] %}
+            <div class="bo-card bo-stat">
+                <span class="bo-icon"><twig:ux:icon name="{{ stat.icon }}" /></span>
+                <div>
+                    <p class="bo-muted">{{ stat.label }}</p>
+                    <p class="bo-stat-value">{{ stat.value }}</p>
                 </div>
             </div>
+        {% endfor %}
+    </div>
 
-            <!-- Graphiques -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                <!-- Graphique en camembert des types d'actions -->
-                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm">
-                    <div class="p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Répartition des actions par type</h2>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Distribution des différents types d'actions effectuées</p>
-                    </div>
-                    <div class="p-4 md:p-6">
-                        <div style="height: 350px; position: relative;">
-                            {{ render_chart(action_types_chart) }}
-                        </div>
-                    </div>
+    <!-- Graphiques -->
+    <div class="bo-grid bo-grid-charts">
+        {% for chart in [
+            {title: 'Répartition des actions par type', help: 'Distribution des différents types d\'actions effectuées', type: 'pie', label: 'Actions par type', stats: actions_by_type},
+            {title: 'Activité des 30 derniers jours', help: 'Évolution du nombre d\'actions par jour', type: 'line', label: 'Actions par jour', stats: actions_by_day},
+            {title: 'Utilisateurs les plus actifs', help: 'Top 5 des utilisateurs par nombre d\'actions', type: 'bar', label: 'Nombre d\'actions', stats: actions_by_user},
+        ] %}
+            <section class="bo-card">
+                <h2 class="bo-card-title">{{ chart.title }}</h2>
+                <p class="bo-muted bo-spaced">{{ chart.help }}</p>
+                <div class="bo-chart">
+                    <canvas role="img"
+                            aria-label="{{ chart.title }}"
+                            data-controller="chart"
+                            data-chart-type-value="{{ chart.type }}"
+                            data-chart-label-value="{{ chart.label }}"
+                            data-chart-labels-value="{{ chart.stats.labels|json_encode }}"
+                            data-chart-data-value="{{ chart.stats.data|json_encode }}"></canvas>
                 </div>
+            </section>
+        {% endfor %}
+    </div>
 
-                <!-- Graphique d'activité quotidienne -->
-                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm">
-                    <div class="p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Activité des 30 derniers jours</h2>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Évolution du nombre d'actions par jour</p>
-                    </div>
-                    <div class="p-4 md:p-6">
-                        <div style="height: 300px; position: relative;">
-                            {{ render_chart(daily_activity_chart) }}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Graphique des utilisateurs les plus actifs -->
-            <div class="mb-8">
-                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm">
-                    <div class="p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Utilisateurs les plus actifs</h2>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Top 5 des utilisateurs par nombre d'actions</p>
-                    </div>
-                    <div class="p-4 md:p-6">
-                        <div style="height: 300px; position: relative;">
-                            {{ render_chart(active_users_chart) }}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Actions rapides -->
-            <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm">
-                <div class="p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
-                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Actions rapides</h2>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Accès rapide aux fonctions d'administration</p>
-                </div>
-                <div class="p-4 md:p-6">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <a href="{{ path('app_admin_user_index') }}"
-                           class="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group">
-                            <div class="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg group-hover:bg-blue-200 dark:group-hover:bg-blue-900/40 transition-colors">
-                                <twig:ux:icon name="fa6-solid:users" class="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                            </div>
-                            <div>
-                                <h3 class="font-medium text-gray-900 dark:text-white">Gérer les utilisateurs</h3>
-                                <p class="text-sm text-gray-600 dark:text-gray-400">Ajouter, modifier ou supprimer</p>
-                            </div>
-                        </a>
-
-                        <a href="{{ path('app_admin_access_group_index') }}"
-                           class="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group">
-                            <div class="p-2 bg-green-100 dark:bg-green-900/20 rounded-lg group-hover:bg-green-200 dark:group-hover:bg-green-900/40 transition-colors">
-                                <twig:ux:icon name="fa6-solid:user-group" class="w-5 h-5 text-green-600 dark:text-green-400" />
-                            </div>
-                            <div>
-                                <h3 class="font-medium text-gray-900 dark:text-white">Groupes d'accès</h3>
-                                <p class="text-sm text-gray-600 dark:text-gray-400">Gérer les permissions</p>
-                            </div>
-                        </a>
-
-                        <a href="{{ path('app_admin_user_create') }}"
-                           class="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group">
-                            <div class="p-2 bg-purple-100 dark:bg-purple-900/20 rounded-lg group-hover:bg-purple-200 dark:group-hover:bg-purple-900/40 transition-colors">
-                                <twig:ux:icon name="fa6-solid:user-plus" class="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                            </div>
-                            <div>
-                                <h3 class="font-medium text-gray-900 dark:text-white">Nouvel utilisateur</h3>
-                                <p class="text-sm text-gray-600 dark:text-gray-400">Créer un compte</p>
-                            </div>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <!-- Actions rapides -->
+    <div class="bo-grid">
+        {% for action in [
+            {route: 'app_admin_user_index', label: 'Gérer les utilisateurs', help: 'Ajouter, modifier ou supprimer', icon: 'fa6-solid:users'},
+            {route: 'app_admin_access_group_index', label: 'Groupes d\'accès', help: 'Gérer les permissions', icon: 'fa6-solid:user-group'},
+            {route: 'app_admin_user_create', label: 'Nouvel utilisateur', help: 'Créer un compte', icon: 'fa6-solid:user-plus'},
+        ] %}
+            <a href="{{ path(action.route) }}" class="bo-card bo-tile">
+                <span class="bo-icon"><twig:ux:icon name="{{ action.icon }}" /></span>
+                <span>
+                    <strong class="bo-strong">{{ action.label }}</strong>
+                    <span class="bo-muted">{{ action.help }}</span>
+                </span>
+            </a>
+        {% endfor %}
     </div>
 {% endblock %}

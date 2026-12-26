@@ -2,39 +2,42 @@
 
 {% block title %}Le disque nuagique de Camélia Studio{% endblock %}
 
-{% block baseBody %}
-    <div class="w-full h-full flex-1 flex items-center justify-center relative">
-        <div class="absolute inset-0 bg-black/25"></div>
-        {% if is_granted('ROLE_ADMIN') %}
-            <div class="absolute top-4 right-4 md:top-8 md:right-8 rounded-full bg-black/80 p-2">
-                <a href="{{ path('app_admin_index') }}" class="" title="Accéder à l'administration">
-                    <twig:ux:icon name="bi:gear-fill" class="w-6 h-6 md:w-8 md:h-8"/>
-                </a>
-            </div>
-        {% endif %}
-        <div class="bg-black/75 flex flex-col items-center justify-center rounded-xl max-w-4xl mx-4 p-4 md:p-8 z-50">
-            <img src="{{ get_env('DEFAULT_IMAGE') }}" alt="Mascotte Camélia Studio" class="max-w-48 md:max-w-96">
-            <h1 class="text-2xl md:text-4xl font-bold mb-2 text-white text-center">Bienvenue sur Kumora</h1>
-            <p class="text-base md:text-xl text-gray-300 mb-6 md:mb-8 text-center px-2">Notre espace de stockage en ligne, dédié aux membres de Camélia Studio, pour faciliter le partage de tous les fichiers et ressources de l'association.</p>
-            <div class="mb-8 md:mb-16">
-                <a href="{{ path('app_files_index') }}" class="rounded-full py-3 px-5 md:py-4 md:px-6 bg-blue-600 text-white hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 font-medium text-sm text-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
-                    Accéder à mon espace
-                </a>
-            </div>
-            <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8">
-                <a target="_blank" href="{{ get_env('CAMELIA_URL') }}" class="font-medium text-white hover:underline duration-200">Camélia Studio</a>
-                <a target="_blank" href="{{ get_env('TSUBAKIMONO_URL') }}" class="font-medium text-white hover:underline duration-200">Tsubakimono</a>
-                <a target="_blank" href="{{ get_env('DISCORD_URL') }}" class="font-medium text-white hover:underline duration-200">Discord</a>
+{% block body %}
+    <header class="hero">
+        <img src="{{ get_env('HOME_WALLPAPER', 'https://cila.camelia-studio.org/ico/img_carrousel/mascotte_pellichi.jpg') }}" alt="" class="hero-bg">
+        <div class="hero-overlay"></div>
+        <div class="hero-glow"></div>
+        <div class="hero-content">
+            {% include 'partials/alerts.html.twig' %}
+            <p class="eyebrow eyebrow-light">Le disque nuagique de Camélia Studio</p>
+            <h1 class="hero-title">Bienvenue sur <span class="italic">Kumora</span></h1>
+            <p class="hero-text">
+                Notre espace de stockage en ligne, dédié aux membres de Camélia Studio, pour faciliter
+                le partage de tous les fichiers et ressources de l'association.
+            </p>
+            <div class="hero-actions">
+                <a href="{{ path('app_files_index') }}" class="btn btn-light">Accéder à mon espace</a>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_admin_index') }}" class="btn btn-outline-light">Accéder à l'administration</a>
+                {% endif %}
             </div>
         </div>
-    </div>
-{% endblock %}
+    </header>
 
-{% block stylesheets %}
-    <style>
-        body {
-            background: url('{{ get_env('HOME_WALLPAPER', 'https://cila.camelia-studio.org/ico/img_carrousel/mascotte_pellichi.jpg') }}') no-repeat center center fixed;
-            background-size: cover;
-        }
-    </style>
+    <main>
+        <section class="section section-ink">
+            <div class="cta">
+                <div>
+                    <p class="eyebrow eyebrow-light">L'association</p>
+                    <h2 class="section-title section-title-light">Retrouvez Camélia Studio ailleurs.</h2>
+                    <div class="cta-actions">
+                        <a href="{{ get_env('DISCORD_URL') }}" class="btn btn-light" target="_blank" rel="noopener noreferrer">Discord</a>
+                        <a href="{{ get_env('CAMELIA_URL') }}" class="btn btn-outline-light" target="_blank" rel="noopener noreferrer">Camélia Studio</a>
+                        <a href="{{ get_env('TSUBAKIMONO_URL') }}" class="btn btn-outline-light" target="_blank" rel="noopener noreferrer">Tsubakimono</a>
+                    </div>
+                </div>
+                <img src="{{ get_env('DEFAULT_IMAGE') }}" alt="Mascotte Camélia Studio" class="cta-mascot" loading="lazy">
+            </div>
+        </section>
+    </main>
 {% endblock %}

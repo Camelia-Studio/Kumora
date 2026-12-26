@@ -23,20 +23,14 @@ class MoveType extends AbstractType
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $autocompleteUrl = $options['autocomplete_url'] ?? '/kumora/autocomplete/path/file';
-
         $builder
             ->add('path', TextType::class, [
                 'label' => 'Nouveau chemin',
                 'attr' => [
                     'placeholder' => 'Saisissez le nouveau chemin',
-                ],
-                'autocomplete' => true,
-                'autocomplete_url' => $autocompleteUrl,
-                'tom_select_options' => [
-                    'create' => true,
-                    'createOnBlur' => true,
-                    'maxItems' => 1,
+                    'autocomplete' => 'off',
+                    'data-controller' => 'path-suggestions',
+                    'data-path-suggestions-url-value' => $options['suggestions_url'],
                 ],
             ])
             ->add('submit', SubmitType::class, [
@@ -47,9 +41,7 @@ class MoveType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults([
-            'autocomplete_url' => null,
-        ]);
-        $resolver->setAllowedTypes('autocomplete_url', ['null', 'string']);
+        $resolver->setRequired('suggestions_url');
+        $resolver->setAllowedTypes('suggestions_url', 'string');
     }
 }

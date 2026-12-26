@@ -1,132 +1,45 @@
 name: Release
 
-# Un tag X.Y.Z sur main crée la release avec son changelog, puis la publie avec le ZIP.
+# Un tag X.Y.Z sur main crée la release avec son changelog, la publie avec le ZIP, puis met en ligne.
 on:
   push:
     tags: ['*']
 
 jobs:
   draft:
-    uses: camelia-studio/ci-common/.gitea/workflows/release-draft.yml@v1.1.0
+    uses: camelia-studio/ci-common/.gitea/workflows/release-draft.yml@v1.3.0
 
   quality:
     needs: draft
-    uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.1.0
+    uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.3.0
     with:
       php_version: '8.2'
       framework: none
 
-  # Propre à Kumora : symfony-package.yml de ci-common ne compile pas Tailwind.
   package:
     needs: quality
-    runs-on: ubuntu-latest
+    uses: camelia-studio/ci-common/.gitea/workflows/symfony-package.yml@v1.3.0
+    with:
+      app_name: kumora
+      php_version: '8.2'
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-          extensions: intl, pdo_sqlite, pdo_mysql, pdo_pgsql, zip
-          coverage: none
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Get version
-        id: vars
-        run: echo "version=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
-
-      - name: Install PHP dependencies (production)
-        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
-        env:
-          APP_ENV: prod
-          APP_SECRET: build_placeholder
-          DATABASE_URL: "sqlite:///%kernel.project_dir%/var/data.db"
-
-      - name: Install Node dependencies
-        run: npm ci
-
-      - name: Build Tailwind CSS
-        run: php bin/console tailwind:build --minify
-        env:
-          APP_ENV: prod
-          APP_SECRET: build_placeholder
-
-      - name: Compile assets
-        run: php bin/console asset-map:compile
-        env:
-          APP_ENV: prod
-          APP_SECRET: build_placeholder
-
-      - name: Clear cache
-        run: php bin/console cache:clear --env=prod
-        env:
-          APP_ENV: prod
-          APP_SECRET: build_placeholder
-          DATABASE_URL: "sqlite:///%kernel.project_dir%/var/data.db"
-
-      - name: Prepare release archive
-        run: |
-          VERSION=${{ steps.vars.outputs.version }}
-
-          # Ensure required empty directories are present in the archive
-          mkdir -p var/cache var/log
-          touch var/cache/.gitkeep var/log/.gitkeep
-
-          zip -r "kumora-${VERSION}.zip" . \
-            -x ".git/*" \
-            -x ".gitignore" \
-            -x "node_modules/*" \
-            -x "var/cache/*" \
-            -x "var/log/*" \
-            -x "var/data.db" \
-            -x "tests/*" \
-            -x ".php-cs-fixer.dist.php" \
-            -x ".php-cs-fixer.cache" \
-            -x "phpstan.dist.neon" \
-            -x "phpstan-baseline.neon" \
-            -x "rector.php" \
-            -x "phpunit.xml.dist" \
-            -x "renovate.json" \
-            -x ".env.local" \
-            -x ".env.test" \
-            -x ".env.*.local" \
-            -x ".idea/*" \
-            -x ".vscode/*" \
-            -x ".fleet/*"
-
-          # Re-add the empty directory placeholders excluded above
-          zip "kumora-${VERSION}.zip" var/cache/.gitkeep var/log/.gitkeep
-
-          echo "Archive size: $(du -sh kumora-${VERSION}.zip | cut -f1)"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v3
-        with:
-          name: kumora-${{ steps.vars.outputs.version }}
-          path: "*.zip"
-          retention-days: 30
-
-      # Après la création du ZIP, pour ne pas s'y retrouver.
-      - name: Checkout ci-common
-        uses: actions/checkout@v4
-        with:
-          repository: camelia-studio/ci-common
-          ref: v1.1.0
-          path: .ci-common
-
-      - name: Upload ZIP and publish release
-        run: |
-          apt-get update -qq
-          apt-get install -y --no-install-recommends ca-certificates curl jq
-          sh .ci-common/scripts/publish-release.sh
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APP_DIR: kumora
-          TAG: ${{ github.ref_name }}
-          REPO_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+  # Passage à blanc tant que la variable DEPLOY_MODE du dépôt ne vaut pas « deploy ».
+  # Garder les mêmes réglages dans deploy.yml.
+  deploy:
+    needs: package
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    uses: camelia-studio/ci-common/.gitea/workflows/deploy.yml@v1.3.0
+    with:
+      strategy: symfony
+      mode: ${{ vars.DEPLOY_MODE || 'dry-run' }}
+      tag: ${{ github.ref_name }}
+      app_name: kumora
+      site_dir: kumora
+      data_dir: kumora_data
+      sqlite_database: kumora.db
+    secrets:
+      HOST: ${{ secrets.HOST }}
+      USERNAME: ${{ secrets.USERNAME }}
+      PASSWORD: ${{ secrets.PASSWORD }}

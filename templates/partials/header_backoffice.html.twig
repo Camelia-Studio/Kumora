@@ -1,0 +1,24 @@
+{# Variable attendue : in_admin (base_backoffice.html.twig). #}
+<header class="bo-header">
+    <a href="{{ path('app_files_index') }}" class="bo-brand">
+        <img src="{{ asset('images/logo-kumora.png') }}" alt="" class="bo-brand-mark">
+        <span class="bo-brand-name">Kumora</span>
+        {% if in_admin %}
+            <span class="bo-badge">Administration</span>
+        {% endif %}
+    </a>
+
+    <div class="bo-header-actions">
+        <a href="{{ path('app_home') }}" class="bo-header-link">Voir le site</a>
+
+        {% include 'partials/theme_toggle.html.twig' with {class: 'bo-btn bo-btn-ghost bo-theme-toggle'} only %}
+
+        {% if app.user %}
+            <a href="{{ path('app_profile') }}" class="bo-user" title="Mon profil">
+                <img src="{{ app.user.avatarFilename ? path('app_profile_avatar', { v: app.user.avatarFilename }) : get_gravatar(app.user.email) }}" alt="Mon profil" class="bo-user-avatar">
+                <span class="bo-user-name">{{ app.user.fullname }}</span>
+            </a>
+            <a href="{{ path('app_logout') }}" class="bo-btn bo-btn-ghost">Déconnexion</a>
+        {% endif %}
+    </div>
+</header>

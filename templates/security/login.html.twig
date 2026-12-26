@@ -1,40 +1,30 @@
-{% extends 'base.html.twig' %}
+{% extends 'base_auth.html.twig' %}
 
-{% block title %}Log in!{% endblock %}
+{% block title %}Se connecter{% endblock %}
 
-{% block body %}
+{% block card %}
+    <form method="post">
+        {% if error %}
+            <div class="bo-flash bo-flash-error bo-spaced" role="alert">
+                {{ error.messageKey|trans(error.messageData, 'security') }}
+            </div>
+        {% endif %}
 
-    <div class="container mx-auto px-4 md:px-8 lg:px-16 mt-4">
-        <div class="block p-6 bg-white border border-gray-200 rounded-lg shadow-xs dark:bg-gray-800 dark:border-gray-700">
-            <h3 class="mb-2 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Se connecter</h3>
-
-
-
-            <form method="post">
-                {% if error %}
-                    <div class="p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 dark:bg-red-800 dark:text-white dark:font-bold" role="alert">
-                        {{ error.messageKey|trans(error.messageData, 'security') }}
-                    </div>
-                {% endif %}
-
-                <div class="mb-5">
-                    <label for="username" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Email</label>
-                    <input type="email" value="{{ last_username }}" name="_username" id="username" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="kumora@camelia-studio.org" required />
-                </div>
-                <div class="mb-5">
-                    <label for="password" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Mot de passe</label>
-                    <input autocomplete="current-password" type="password" name="_password" id="password" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" required />
-                </div>
-
-                <input type="hidden" name="_csrf_token" data-controller="csrf-protection"
-                       value="{{ csrf_token('authenticate') }}"
-                >
-                <div class="flex gap-3 items-center">
-                    <button type="submit" class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 dark:bg-blue-600 dark:hover:bg-blue-700 focus:outline-hidden dark:focus:ring-blue-800">Se connecter</button>
-                    <a href="{{ path('app_forgot_password_request') }}"  class="font-medium text-blue-600 dark:text-blue-500 hover:underline">Mot de passe oublié ?</a>
-
-                </div>
-            </form>
+        <div class="bo-field">
+            <label for="username" class="bo-label">Email</label>
+            <input type="email" value="{{ last_username }}" name="_username" id="username" class="bo-input" placeholder="kumora@camelia-studio.org" autocomplete="username" required>
         </div>
-    </div>
+        <div class="bo-field">
+            <label for="password" class="bo-label">Mot de passe</label>
+            <input autocomplete="current-password" type="password" name="_password" id="password" class="bo-input" required>
+        </div>
+
+        <input type="hidden" name="_csrf_token" data-controller="csrf-protection"
+               value="{{ csrf_token('authenticate') }}"
+        >
+        <div class="bo-form-actions">
+            <button type="submit" class="btn btn-dark">Se connecter</button>
+            <a href="{{ path('app_forgot_password_request') }}" class="bo-link">Mot de passe oublié ?</a>
+        </div>
+    </form>
 {% endblock %}

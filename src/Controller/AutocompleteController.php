@@ -24,7 +24,6 @@ class AutocompleteController extends AbstractController
         Filesystem $defaultAdapter,
         ParentDirectoryRepository $parentDirectoryRepository,
         #[MapEntity(id: 'type')] string $type,
-        #[MapQueryParameter('query')] string $q,
         #[MapQueryParameter('exclude')] string $exclude = ''
     ): Response {
         if (!in_array($type, ['directory', 'file'], true)) {
@@ -68,25 +67,7 @@ class AutocompleteController extends AbstractController
             }
         }
 
-        // Filtrer les chemins en fonction de la requête
-        $paths = array_filter($paths, static fn ($path) => str_contains((string) $path, $q));
-
-        // Retour au format Tom Select
-        $data = array_map(static function ($path) {
-            if ('/' === $path) {
-                return [
-                    'value' => $path,
-                    'text' => '/',
-                ];
-            }
-            return [
-                'value' => $path,
-                'text' => '/' . $path,
-            ];
-        }, $paths);
-
-        return $this->json([
-            'results' => $data,
-        ]);
+        // Le navigateur filtre lui-même la liste pendant la saisie
+        return $this->json(array_map(static fn ($path) => '/' . ltrim((string) $path, '/'), $paths));
     }
 }

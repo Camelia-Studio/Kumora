@@ -1,0 +1,81 @@
+{# Thème de formulaire de la charte Camélia. Styles : assets/styles/backoffice.css. #}
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    {%- set row_attr = row_attr|merge({class: ('bo-field ' ~ row_attr.class|default(''))|trim}) -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, help is empty ? {} : {attr: {'aria-describedby': id ~ '_help'}}) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row -%}
+
+{%- block form_label -%}
+    {%- set label_attr = label_attr|merge({class: ('bo-label ' ~ (valid ? '' : 'bo-label-error ') ~ label_attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_label -%}
+
+{%- block form_help -%}
+    {%- set help_attr = help_attr|merge({class: ('bo-help ' ~ help_attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="bo-error">
+            {%- for error in errors -%}
+                <li>{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{# Champs #}
+
+{%- block field_attr_class -%}
+    bo-input
+    {%- if type|default('') == 'file' %} bo-input-file{% endif -%}
+    {%- if not valid %} bo-input-error{% endif -%}
+    {%- if attr.class|default('') %} {{ attr.class }}{% endif -%}
+{%- endblock field_attr_class -%}
+
+{%- block form_widget_simple -%}
+    {%- if type|default('text') != 'hidden' -%}
+        {%- set attr = attr|merge({class: block('field_attr_class')}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_widget_simple -%}
+
+{%- block textarea_widget -%}
+    {%- set attr = attr|merge({class: block('field_attr_class')}) -%}
+    {{- parent() -}}
+{%- endblock textarea_widget -%}
+
+{%- block choice_widget_collapsed -%}
+    {%- set attr = attr|merge({class: block('field_attr_class')}) -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed -%}
+
+{%- block checkbox_widget -%}
+    {%- set attr = attr|merge({class: ('bo-checkbox ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock checkbox_widget -%}
+
+{# directory_permissions_controller.js masque la ligne en remontant de deux parents depuis la case. #}
+{%- block checkbox_row -%}
+    <div class="bo-field">
+        <label class="bo-check" for="{{ id }}">
+            {{- form_widget(form) -}}
+            <span>{{ block('form_label_content') }}</span>
+        </label>
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock checkbox_row -%}
+
+{# Boutons : principal pour l'envoi, secondaire sinon ; une classe passée au bouton remplace celles-ci. #}
+{%- block button_widget -%}
+    {%- set attr = attr|merge({class: attr.class|default(type|default('button') == 'submit' ? 'bo-btn bo-btn-primary' : 'bo-btn bo-btn-secondary')}) -%}
+    {{- parent() -}}
+{%- endblock button_widget -%}

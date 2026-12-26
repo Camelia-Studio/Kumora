@@ -402,21 +402,18 @@ export default class extends Controller {
         // Créer un overlay de chargement
         const loadingOverlay = document.createElement('div')
         loadingOverlay.id = 'upload-loading'
-        loadingOverlay.className = 'fixed inset-0 bg-gray-900/50 dark:bg-gray-900/80 flex items-center justify-center z-50'
+        loadingOverlay.className = 'bo-layer'
         loadingOverlay.innerHTML = `
-            <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-xl min-w-80">
-                <div class="flex items-center gap-4 mb-4">
-                    <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
+            <div class="bo-modal" role="status">
+                <div class="bo-person">
+                    <span class="bo-spinner"></span>
                     <div>
-                        <p class="text-lg font-medium text-gray-900 dark:text-white">Téléversement en cours...</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400" id="upload-progress">0 / ${fileCount} fichier(s)</p>
+                        <p class="bo-strong">Téléversement en cours...</p>
+                        <p class="bo-muted" id="upload-progress">0 / ${fileCount} fichier(s)</p>
                     </div>
                 </div>
-                <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                    <div id="upload-progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0"></div>
+                <div class="bo-progress">
+                    <div id="upload-progress-bar" class="bo-progress-bar" style="width: 0"></div>
                 </div>
             </div>
         `
