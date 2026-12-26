@@ -1,11 +1,24 @@
-name: Build & Publish Release
+name: Release
 
+# Un tag X.Y.Z sur main crée la release avec son changelog, puis la publie avec le ZIP.
 on:
-  release:
-    types: [published, edited]
+  push:
+    tags: ['*']
 
 jobs:
-  build:
+  draft:
+    uses: camelia-studio/ci-common/.gitea/workflows/release-draft.yml@v1.1.0
+
+  quality:
+    needs: draft
+    uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.1.0
+    with:
+      php_version: '8.2'
+      framework: none
+
+  # Propre à Kumora : symfony-package.yml de ci-common ne compile pas Tailwind.
+  package:
+    needs: quality
     runs-on: ubuntu-latest
 
     steps:
@@ -99,9 +112,21 @@ jobs:
           path: "*.zip"
           retention-days: 30
 
-      - name: Publish on release
-        uses: softprops/action-gh-release@v1
+      # Après la création du ZIP, pour ne pas s'y retrouver.
+      - name: Checkout ci-common
+        uses: actions/checkout@v4
         with:
-          files: "*.zip"
+          repository: camelia-studio/ci-common
+          ref: v1.1.0
+          path: .ci-common
+
+      - name: Upload ZIP and publish release
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl jq
+          sh .ci-common/scripts/publish-release.sh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_DIR: kumora
+          TAG: ${{ github.ref_name }}
+          REPO_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}

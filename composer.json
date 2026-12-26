@@ -1,4 +1,6 @@
 {
+    "name": "camelia-studio/kumora",
+    "description": "Partage de fichiers de l'association Camélia Studio.",
     "type": "project",
     "license": "proprietary",
     "minimum-stability": "stable",
