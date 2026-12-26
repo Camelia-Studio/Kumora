@@ -75,7 +75,7 @@ final class SubdirectoryRightsTest extends WebTestCase
     /**
      * @param list<string> $expected
      */
-    #[DataProvider('provideListingCases')]
+    #[DataProvider('provideListingFollowsTheClosestRightsCases')]
     public function testListingFollowsTheClosestRights(string $path, string $search, array $expected): void
     {
         $this->client->loginUser($this->guest);
@@ -86,7 +86,7 @@ final class SubdirectoryRightsTest extends WebTestCase
     /**
      * @return iterable<string, array{string, string, list<string>}>
      */
-    public static function provideListingCases(): iterable
+    public static function provideListingFollowsTheClosestRightsCases(): iterable
     {
         yield 'racine' => ['', '', ['Docs', 'Ferme']];
         yield 'dossier ouvert' => ['Docs', '', ['Docs/note.txt', 'Docs/prive_bis']];
@@ -110,7 +110,7 @@ final class SubdirectoryRightsTest extends WebTestCase
         self::assertSame(['Docs/prive/fond', 'Docs/prive/secret.txt'], $this->listing('Docs/prive'));
     }
 
-    #[DataProvider('provideReadCases')]
+    #[DataProvider('provideReadFollowsTheClosestRightsCases')]
     public function testReadFollowsTheClosestRights(string $file, int $status): void
     {
         $this->client->loginUser($this->guest);
@@ -122,7 +122,7 @@ final class SubdirectoryRightsTest extends WebTestCase
     /**
      * @return iterable<string, array{string, int}>
      */
-    public static function provideReadCases(): iterable
+    public static function provideReadFollowsTheClosestRightsCases(): iterable
     {
         yield 'dossier ouvert' => ['Docs/note.txt', 200];
         yield 'sous-dossier fermé' => ['Docs/prive/secret.txt', 404];
@@ -219,7 +219,7 @@ final class SubdirectoryRightsTest extends WebTestCase
     /**
      * @param list<string> $expected
      */
-    #[DataProvider('provideMoveCases')]
+    #[DataProvider('provideRightsFollowAMovedDirectoryCases')]
     public function testRightsFollowAMovedDirectory(string $path, string $destination, array $expected): void
     {
         $this->client->loginUser($this->owner);
@@ -233,7 +233,7 @@ final class SubdirectoryRightsTest extends WebTestCase
     /**
      * @return iterable<string, array{string, string, list<string>}>
      */
-    public static function provideMoveCases(): iterable
+    public static function provideRightsFollowAMovedDirectoryCases(): iterable
     {
         yield 'vers un autre dossier' => ['Docs/prive', 'Ferme', ['Docs', 'Ferme', 'Ferme/a/ouvert', 'Ferme/prive']];
         yield 'à la racine' => ['Docs/prive', '', ['Docs', 'Ferme', 'Ferme/a/ouvert', 'prive']];
