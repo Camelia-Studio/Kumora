@@ -138,7 +138,7 @@ class ProfileController extends AbstractController
         return new BinaryFileResponse($path, headers: ['X-Content-Type-Options' => 'nosniff'], public: false);
     }
 
-    #[Route('/profile/edit/avatar',name: 'app_profile_avatar_edit', methods: ['GET', 'POST'])]
+    #[Route('/profile/edit/avatar', name: 'app_profile_avatar_edit', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_USER')]
     public function editAvatar(Request $request): Response
     {
