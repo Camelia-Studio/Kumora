@@ -432,6 +432,7 @@
                     :parentDirectory="parentDirectory"
                     :selectedFiles="selectedFiles"
                     :search="search"
+                    :atRoot="this.parentDir == null"
                 />
             {% endfor %}
         </div>
@@ -474,6 +475,7 @@
                 :parentDirectory="parentDirectory"
                 :selectedFiles="selectedFiles"
                 :search="search"
+                :atRoot="this.parentDir == null"
             />
         {% endfor %}
         </div>
