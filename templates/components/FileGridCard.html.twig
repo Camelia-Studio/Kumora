@@ -5,8 +5,8 @@
 {% set can_edit_permissions = not is_file and atRoot and (parentDirectory.userCreated == app.user or (parentDirectory.isPublic and app.user.accessGroup == getHighestRole())) %}
 
 {# Mêmes actions sur ordinateur (icônes au survol) et sur mobile (boutons sous le fichier) #}
-{% set preview_js %}openPreviewModal('{{ name }}', '{{ file.previewUrl }}', '{{ file.url }}'){% endset %}
-{% set copy_js %}navigator.clipboard.writeText('{{ file.previewUrl }}'); customAlert('Lien copié avec succès !', 'Copie réussie'){% endset %}
+{% set preview_js %}openPreviewModal('{{ name|e('js') }}', '{{ file.previewUrl|e('js') }}', '{{ file.url|e('js') }}'){% endset %}
+{% set copy_js %}navigator.clipboard.writeText('{{ file.previewUrl|e('js') }}'); customAlert('Lien copié avec succès !', 'Copie réussie'){% endset %}
 {% set delete_js %}event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer ce {{ kind }} ?', 'Supprimer le {{ kind }}').then(confirmed => { if (confirmed) { window.location.href = url } }){% endset %}
 {% set rename_url = path(is_file ? 'app_files_rename' : 'app_files_rename-directory', { path: file.path }) %}
 {% set move_url = path('app_files_move', { path: file.path }) %}

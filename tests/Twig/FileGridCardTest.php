@@ -93,6 +93,28 @@ final class FileGridCardTest extends KernelTestCase
         yield 'dossier racine, lecture seule' => ['reader', 'dir', true, []];
     }
 
+    public function testBackslashInTheNameIsEscapedForJavaScript(): void
+    {
+        self::getContainer()->get('security.token_storage')->setToken(new UsernamePasswordToken($this->owner, 'main', $this->owner->getRoles()));
+
+        $crawler = $this->renderTwigComponent('FileGridCard', [
+            'file' => [
+                'type' => 'file',
+                'path' => 'docs/a\\b.png',
+                'relativePath' => 'a\\b.png',
+                'last_modified' => time(),
+                'size' => 10,
+                'url' => '/download',
+                'previewUrl' => '/preview',
+            ],
+            'parentDirectory' => $this->directory,
+            'selectedFiles' => [],
+            'search' => '',
+        ])->crawler();
+
+        self::assertStringStartsWith('openPreviewModal(\'a\\\\b.png\', ', (string) $crawler->filter('.bo-file-preview')->attr('onclick'));
+    }
+
     private function createUser(string $email, AccessGroup $accessGroup): User
     {
         return (new User())
