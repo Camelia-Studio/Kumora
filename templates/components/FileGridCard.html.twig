@@ -1,3 +1,4 @@
+{% set canEditPermissions = file.type == 'dir' and atRoot and (parentDirectory.userCreated == app.user or (parentDirectory.isPublic and app.user.accessGroup == getHighestRole())) %}
 <div class="relative group {{ parentDirectory.public ? 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700' : 'bg-gray-50 dark:bg-gray-900 border-gray-300 dark:border-gray-600' }} border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
     {# Checkbox overlay #}
     <div class="absolute top-2 left-2 z-10">
@@ -40,21 +41,41 @@
 
         {# Actions overlay (desktop only, visible on hover) #}
         <div class="hidden lg:flex absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity items-center justify-center gap-2 pointer-events-none">
-            <div class="pointer-events-auto flex gap-2">
+            <div class="pointer-events-auto flex flex-wrap justify-center gap-2">
                 {% if file.type == 'file' %}
                     <button title="Voir" onclick="openPreviewModal('{{ file.path|basename }}', '{{ file.previewUrl }}', '{{ file.url }}')" class="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
                         <twig:ux:icon class="w-5 h-5" name="fa6-solid:eye" />
+                    </button>
+                    <button title="Copier le lien" onclick="navigator.clipboard.writeText('{{ file.previewUrl }}'); customAlert('Lien copié avec succès !', 'Copie réussie')" class="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                        <twig:ux:icon class="w-5 h-5" name="fa6-solid:clipboard" />
                     </button>
                     <a title="Télécharger" href="{{ file.url }}" class="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
                         <twig:ux:icon class="w-5 h-5" name="fa6-solid:download" />
                     </a>
                     {% if is_granted('file_write', parentDirectory) %}
+                        <a title="Renommer" href="{{ path('app_files_rename', { path: file.path }) }}" class="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                            <twig:ux:icon class="w-5 h-5" name="fa6-solid:pencil" />
+                        </a>
+                        <a title="Déplacer" href="{{ path('app_files_move', { path: file.path }) }}" class="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                            <twig:ux:icon class="w-5 h-5" name="mdi:file-move" />
+                        </a>
                         <a title="Supprimer" onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer ce fichier ?', 'Supprimer le fichier').then(confirmed => { if (confirmed) { window.location.href = url } })" href="{{ path('app_files_delete', { filename: file.path }) }}" class="p-2 text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors">
                             <twig:ux:icon class="w-5 h-5" name="fa6-solid:trash-can" />
                         </a>
                     {% endif %}
                 {% else %}
+                    {% if canEditPermissions %}
+                        <a title="Modifier les permissions" href="{{ path('app_files_file_edit_permission', { parentDir: parentDirectory.name }) }}" class="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                            <twig:ux:icon class="w-5 h-5" name="fa6-solid:shield" />
+                        </a>
+                    {% endif %}
                     {% if is_granted('file_write', parentDirectory) %}
+                        <a title="Renommer" href="{{ path('app_files_rename-directory', { path: file.path }) }}" class="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                            <twig:ux:icon class="w-5 h-5" name="fa6-solid:pencil" />
+                        </a>
+                        <a title="Déplacer" href="{{ path('app_files_move', { path: file.path }) }}" class="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                            <twig:ux:icon class="w-5 h-5" name="mdi:folder-move" />
+                        </a>
                         <a href="{{ path('app_files_delete_directory', { path: file.path }) }}" class="p-2 text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors" title="Supprimer" onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer ce dossier ?', 'Supprimer le dossier').then(confirmed => { if (confirmed) { window.location.href = url } })">
                             <twig:ux:icon class="w-5 h-5" name="fa6-solid:trash-can" />
                         </a>
@@ -91,18 +112,44 @@
                     <twig:ux:icon class="w-4 h-4" name="fa6-solid:eye" />
                     <span>Voir</span>
                 </button>
+                <button onclick="navigator.clipboard.writeText('{{ file.previewUrl }}'); customAlert('Lien copié avec succès !', 'Copie réussie')" class="w-full flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors">
+                    <twig:ux:icon class="w-4 h-4" name="fa6-solid:clipboard" />
+                    <span>Copier le lien</span>
+                </button>
                 <a href="{{ file.url }}" class="w-full flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors">
                     <twig:ux:icon class="w-4 h-4" name="fa6-solid:download" />
                     <span>Télécharger</span>
                 </a>
                 {% if is_granted('file_write', parentDirectory) %}
+                    <a href="{{ path('app_files_rename', { path: file.path }) }}" class="w-full flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors">
+                        <twig:ux:icon class="w-4 h-4" name="fa6-solid:pencil" />
+                        <span>Renommer</span>
+                    </a>
+                    <a href="{{ path('app_files_move', { path: file.path }) }}" class="w-full flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors">
+                        <twig:ux:icon class="w-4 h-4" name="mdi:file-move" />
+                        <span>Déplacer</span>
+                    </a>
                     <a onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer ce fichier ?', 'Supprimer le fichier').then(confirmed => { if (confirmed) { window.location.href = url } })" href="{{ path('app_files_delete', { filename: file.path }) }}" class="w-full flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-white bg-red-600 hover:bg-red-700 rounded transition-colors">
                         <twig:ux:icon class="w-4 h-4" name="fa6-solid:trash-can" />
                         <span>Supprimer</span>
                     </a>
                 {% endif %}
             {% else %}
+                {% if canEditPermissions %}
+                    <a href="{{ path('app_files_file_edit_permission', { parentDir: parentDirectory.name }) }}" class="w-full flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors">
+                        <twig:ux:icon class="w-4 h-4" name="fa6-solid:shield" />
+                        <span>Permissions</span>
+                    </a>
+                {% endif %}
                 {% if is_granted('file_write', parentDirectory) %}
+                    <a href="{{ path('app_files_rename-directory', { path: file.path }) }}" class="w-full flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors">
+                        <twig:ux:icon class="w-4 h-4" name="fa6-solid:pencil" />
+                        <span>Renommer</span>
+                    </a>
+                    <a href="{{ path('app_files_move', { path: file.path }) }}" class="w-full flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors">
+                        <twig:ux:icon class="w-4 h-4" name="mdi:folder-move" />
+                        <span>Déplacer</span>
+                    </a>
                     <a href="{{ path('app_files_delete_directory', { path: file.path }) }}" onclick="event.preventDefault(); const url = this.href; customConfirm('Êtes-vous sûr de vouloir supprimer ce dossier ?', 'Supprimer le dossier').then(confirmed => { if (confirmed) { window.location.href = url } })" class="w-full flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-white bg-red-600 hover:bg-red-700 rounded transition-colors">
                         <twig:ux:icon class="w-4 h-4" name="fa6-solid:trash-can" />
                         <span>Supprimer</span>

@@ -14,6 +14,7 @@ final class FileGridCard
     public ParentDirectory $parentDirectory;
     public array $selectedFiles;
     public string $search;
+    public bool $atRoot = false;
 
     public function isImage(): bool
     {
