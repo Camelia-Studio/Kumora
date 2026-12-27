@@ -7,8 +7,7 @@ namespace App\Tests\Controller;
 use App\Entity\AccessGroup;
 use App\Entity\ParentDirectory;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
+use App\Tests\DatabaseTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -19,6 +18,8 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 final class FilePreviewLinksTest extends WebTestCase
 {
+    use DatabaseTrait;
+
     private string $uploads;
 
     protected function setUp(): void
@@ -39,10 +40,9 @@ final class FilePreviewLinksTest extends WebTestCase
         (new Filesystem())->dumpFile($this->uploads . '/Membre/' . $name, 'contenu');
 
         $client = self::createClient();
-        // La base SQLite en mémoire disparaît si le noyau redémarre
+        // Garde le même EntityManager d'une requête à l'autre
         $client->disableReboot();
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        (new SchemaTool($entityManager))->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
+        $entityManager = self::resetDatabase();
 
         $group = (new AccessGroup())->setName('Membres')->setPosition(0);
         $member = (new User())

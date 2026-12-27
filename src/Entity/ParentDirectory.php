@@ -19,8 +19,9 @@ class ParentDirectory
 
     /**
      * Chemin complet du dossier : « Docs », ou « Docs/album » pour un sous-dossier qui a ses propres droits.
+     * 4096 est la longueur maximale d'un chemin sous Linux.
      */
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 4096)]
     private ?string $name = null;
 
     #[ORM\ManyToOne(inversedBy: 'parentDirectories')]

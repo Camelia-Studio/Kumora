@@ -7,8 +7,8 @@ namespace App\Tests\Controller;
 use App\Entity\AccessGroup;
 use App\Entity\ParentDirectory;
 use App\Entity\User;
+use App\Tests\DatabaseTrait;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -20,6 +20,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class FilesWriteAccessTest extends WebTestCase
 {
+    use DatabaseTrait;
+
     private KernelBrowser $client;
     private string $uploads;
 
@@ -34,11 +36,10 @@ final class FilesWriteAccessTest extends WebTestCase
         $filesystem->dumpFile($this->uploads . '/Prive/secret.txt', 'secret');
 
         $this->client = self::createClient();
-        // La base SQLite en mémoire disparaît si le noyau redémarre
+        // Garde le même EntityManager d'une requête à l'autre
         $this->client->disableReboot();
 
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        (new SchemaTool($entityManager))->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
+        $entityManager = self::resetDatabase();
 
         $group = (new AccessGroup())->setName('Membres')->setPosition(0);
         // Le groupe le plus bas ouvre ses dossiers à tous : il ne doit pas être celui des dossiers testés

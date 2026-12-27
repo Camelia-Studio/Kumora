@@ -49,7 +49,7 @@ class ParentDirectoryRepository extends ServiceEntityRepository
     {
         $prefix = $path . '/';
 
-        // Pas de LIKE : il ignore la casse avec SQLite, et « _ » ou « % » peuvent figurer dans un nom
+        // Pas de LIKE : « _ » ou « % » peuvent figurer dans un nom
         return array_values($this->createQueryBuilder('p')
             ->andWhere('SUBSTRING(p.name, 1, :length) = :prefix')
             ->setParameter('length', mb_strlen($prefix))

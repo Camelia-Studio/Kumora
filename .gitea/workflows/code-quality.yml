@@ -9,6 +9,5 @@ jobs:
         uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.3.0
         with:
             php_version: '8.2'
-            # Kumora est bien en Symfony, mais la partie Symfony du workflow ne lui convient pas :
-            # ses migrations sont écrites pour SQLite, pas MySQL.
-            framework: none
+            # Même version qu'en production. Garder le même réglage dans release.yml.
+            mysql_image: mysql:8.4

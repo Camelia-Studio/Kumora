@@ -9,8 +9,8 @@ use App\Entity\ParentDirectory;
 use App\Entity\ResetPasswordRequest;
 use App\Entity\User;
 use App\Entity\UserAction;
+use App\Tests\DatabaseTrait;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,16 +21,17 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
  */
 final class AdminUserIndexTest extends WebTestCase
 {
+    use DatabaseTrait;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        // La base SQLite en mémoire disparaît si le noyau redémarre
+        // Garde le même EntityManager d'une requête à l'autre
         $this->client->disableReboot();
 
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        (new SchemaTool($entityManager))->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
+        $entityManager = self::resetDatabase();
 
         $admin = (new User())
             ->setEmail('admin@example.org')
@@ -102,9 +103,6 @@ final class AdminUserIndexTest extends WebTestCase
     public function testDeletedUserLeavesNoReferenceBehind(): void
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        // SQLite ne vérifie les clés étrangères que sur demande, contrairement à MySQL
-        $entityManager->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
-
         $admin = $entityManager->find(User::class, 1);
         $member = $entityManager->find(User::class, 2);
         foreach (['Admin' => $admin, 'Membre' => $member] as $name => $user) {

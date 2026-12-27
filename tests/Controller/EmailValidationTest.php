@@ -6,8 +6,8 @@ namespace App\Tests\Controller;
 
 use App\Entity\AccessGroup;
 use App\Entity\User;
+use App\Tests\DatabaseTrait;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -21,6 +21,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  */
 final class EmailValidationTest extends WebTestCase
 {
+    use DatabaseTrait;
+
     private const INVALID = 'Cette adresse email n\'est pas valide';
     private const BLANK = 'Merci de renseigner une adresse email';
     private const TAKEN = 'Un compte existe déjà avec cet email';
@@ -31,11 +33,10 @@ final class EmailValidationTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        // La base SQLite en mémoire disparaît si le noyau redémarre
+        // Garde le même EntityManager d'une requête à l'autre
         $this->client->disableReboot();
 
-        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        (new SchemaTool($this->entityManager))->createSchema($this->entityManager->getMetadataFactory()->getAllMetadata());
+        $this->entityManager = self::resetDatabase();
 
         $admin = (new User())
             ->setEmail('admin@example.org')

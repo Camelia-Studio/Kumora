@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
+use App\Tests\DatabaseTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ProfileAvatarTest extends WebTestCase
 {
+    use DatabaseTrait;
+
     private const FILENAME = 'phpunit-avatar.png';
 
     protected function tearDown(): void
@@ -52,11 +53,10 @@ final class ProfileAvatarTest extends WebTestCase
     private function createClientWithAvatar(): KernelBrowser
     {
         $client = self::createClient();
-        // La base SQLite en mémoire disparaît si le noyau redémarre
+        // Garde le même EntityManager d'une requête à l'autre
         $client->disableReboot();
 
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        (new SchemaTool($entityManager))->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
+        $entityManager = self::resetDatabase();
 
         $user = (new User())
             ->setEmail('membre@example.org')
