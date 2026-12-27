@@ -1403,3 +1403,34 @@
         gap: 1rem;
     }
 }
+
+/* Liste des fichiers : le nom reste lisible, les autres colonnes s'adaptent à la largeur du tableau. */
+.bo-table-wrap-files {
+    container-type: inline-size;
+}
+
+.bo-table-wrap-files :is(th, td):nth-child(2) {
+    min-width: 14rem;
+}
+
+@container (max-width: 64rem) {
+    .bo-table-wrap-files :is(th, td) {
+        padding-inline: 0.6rem;
+    }
+
+    .bo-table-wrap-files .bo-actions {
+        flex-wrap: wrap;
+        width: 7.05rem;
+    }
+}
+
+/* Le type se devine à l'icône et à l'extension. */
+@container (max-width: 50rem) {
+    .bo-table-wrap-files :is(th, td):nth-child(2) {
+        min-width: 10rem;
+    }
+
+    .bo-table-wrap-files :is(th, td):nth-child(5) {
+        display: none;
+    }
+}
