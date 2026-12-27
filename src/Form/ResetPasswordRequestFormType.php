@@ -19,9 +19,7 @@ class ResetPasswordRequestFormType extends AbstractType
             ->add('email', EmailType::class, [
                 'attr' => ['autocomplete' => 'email'],
                 'constraints' => [
-                    new NotBlank([
-                        'message' => 'Merci de renseigner votre adresse email',
-                    ]),
+                    new NotBlank(message: 'Merci de renseigner votre adresse email'),
                 ],
             ])
             ->add('submit', SubmitType::class, [

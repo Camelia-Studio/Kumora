@@ -752,21 +752,20 @@ class FilesController extends AbstractController
 
                 $name = explode('/', $newPath)[0];
                 $parentDirectory = $this->access->find($newPath);
-
                 // Un dossier présent sur le disque mais inconnu en base n'appartient pas à celui qui le vise
                 if ($parentDirectory instanceof ParentDirectory
                     ? !$this->isGranted('file_write', $parentDirectory)
-                    : $this->filesystem->has($name)
-                ) {
+                    : $this->filesystem->has($name)) {
                     $form->get('path')->addError(new FormError("Vous n'avez pas le droit de déplacer ce fichier dans ce dossier !"));
-
                     return $this->render('files/move.html.twig', [
                         'form' => $form,
                         'path' => $path,
                         'fileinfo' => $fileInfo,
                         'folderPath' => $folderPath,
                     ]);
-                } elseif (null === $parentDirectory) {
+                }
+
+                if (!$parentDirectory instanceof ParentDirectory) {
                     /**
                      * @var User $user
                      */
@@ -798,20 +797,19 @@ class FilesController extends AbstractController
                 $parentDirectory = $this->access->find($finalPath);
                 // Un sous-dossier déplacé à la racine garde ses propres droits, s'il en a
                 $keepsItsRights = !str_contains($finalPath, '/') && null !== $this->parentDirectoryRepository->findOneBy(['name' => $path]);
-
                 if ($parentDirectory instanceof ParentDirectory
                     ? !$this->isGranted('file_write', $parentDirectory)
-                    : $this->filesystem->has($name)
-                ) {
+                    : $this->filesystem->has($name)) {
                     $form->get('path')->addError(new FormError("Vous n'avez pas le droit de déplacer ce dossier dans ce dossier !"));
-
                     return $this->render('files/move.html.twig', [
                         'form' => $form,
                         'path' => $path,
                         'fileinfo' => $fileInfo,
                         'folderPath' => $folderPath,
                     ]);
-                } elseif (null === $parentDirectory && !$keepsItsRights) {
+                }
+
+                if (!$parentDirectory instanceof ParentDirectory && !$keepsItsRights) {
                     /**
                      * @var User $user
                      */

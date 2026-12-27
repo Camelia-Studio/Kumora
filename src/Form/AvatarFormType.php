@@ -21,11 +21,11 @@ class AvatarFormType extends AbstractType
                 'mapped' => false,
                 'required' => true,
                 'constraints' => [
-                    new Image([
-                        'maxSize' => '10M',
-                        'mimeTypesMessage' => 'Veuillez choisir une image valide (JPEG, PNG, GIF, WebP)',
-                        'maxSizeMessage' => "L'image ne peut pas dépasser 10 Mo",
-                    ]),
+                    new Image(
+                        maxSize: '10M',
+                        mimeTypesMessage: 'Veuillez choisir une image valide (JPEG, PNG, GIF, WebP)',
+                        maxSizeMessage: "L'image ne peut pas dépasser 10 Mo",
+                    ),
                 ],
             ])
             ->add('submit', SubmitType::class, [
