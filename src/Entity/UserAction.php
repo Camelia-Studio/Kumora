@@ -29,8 +29,10 @@ class UserAction
     #[ORM\Column]
     private ?int $id = null;
 
+    /**
+     * Nul si le compte a été supprimé : l'action compte toujours dans les statistiques.
+     */
     #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(nullable: false)]
     private ?User $user = null;
 
     #[ORM\Column(length: 50)]

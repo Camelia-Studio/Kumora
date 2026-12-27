@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\AccessGroup;
+use App\Entity\ParentDirectory;
+use App\Entity\ResetPasswordRequest;
 use App\Entity\User;
+use App\Entity\UserAction;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 /**
  * Suppressions depuis l'administration : utilisateurs et groupes d'accès.
@@ -93,6 +97,51 @@ final class AdminUserIndexTest extends WebTestCase
         $this->client->submit($crawler->filter(sprintf('button[formaction="%s2"]', $deletePath))->form());
         self::assertResponseRedirects($index);
         self::assertSame(1, $repository->count());
+    }
+
+    public function testDeletedUserLeavesNoReferenceBehind(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        // SQLite ne vérifie les clés étrangères que sur demande, contrairement à MySQL
+        $entityManager->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
+
+        $admin = $entityManager->find(User::class, 1);
+        $member = $entityManager->find(User::class, 2);
+        foreach (['Admin' => $admin, 'Membre' => $member] as $name => $user) {
+            $entityManager->persist((new ParentDirectory())->setName($name)->setIsPublic(false)->setUserCreated($user));
+            $entityManager->persist((new UserAction())->setUser($user)->setActionType(UserAction::ACTION_FOLDER_CREATE)->setDescription($name));
+            $entityManager->persist(new ResetPasswordRequest($user, new \DateTimeImmutable('+1 hour'), $name, 'unused'));
+        }
+        $entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/admin/users');
+        $this->client->submit($crawler->filter('button[formaction="/admin/users/delete/2"]')->form());
+        self::assertResponseRedirects('/admin/users');
+
+        $entityManager->clear();
+        self::assertNull($entityManager->find(User::class, 2));
+
+        // Le dossier privé reste, sans s'ouvrir à l'administrateur
+        $admin = $entityManager->find(User::class, 1);
+        $token = new UsernamePasswordToken($admin, 'main', $admin->getRoles());
+        $decisionManager = self::getContainer()->get('security.access.decision_manager');
+        foreach (['Admin' => $admin, 'Membre' => null] as $name => $creator) {
+            $directory = $entityManager->getRepository(ParentDirectory::class)->findOneBy(['name' => $name]);
+            self::assertInstanceOf(ParentDirectory::class, $directory);
+            self::assertSame($creator, $directory->getUserCreated());
+            self::assertSame(null !== $creator, $decisionManager->decide($token, ['file_read'], $directory));
+        }
+
+        $actions = $entityManager->getRepository(UserAction::class);
+        self::assertSame(2, $actions->count());
+        self::assertSame(1, $actions->count(['user' => null]));
+
+        $requests = $entityManager->getRepository(ResetPasswordRequest::class)->findAll();
+        self::assertCount(1, $requests);
+        self::assertSame(1, $requests[0]->getUser()->getId());
+
+        $this->client->request('GET', '/admin/');
+        self::assertResponseIsSuccessful();
     }
 
     /**
