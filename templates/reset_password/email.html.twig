@@ -1,10 +1,38 @@
-<h1>Bonjour !</h1>
-
-<p>Pour réinitialiser ton mot de passe, merci d'utiliser ce lien :</p>
-
-<a href="{{ url('app_reset_password', {token: resetToken.token}) }}">{{ url('app_reset_password', {token: resetToken.token}) }}</a>
-
-<p>Ce lien expire dans {{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle') }}.</p>
-
-<p>A bientôt</p>
-<p>Camélia Studio - Kumora</p>
+{# Styles en ligne : les messageries ignorent les feuilles de style. Garder le même texte dans email.txt.twig. #}
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Réinitialisez votre mot de passe · Kumora</title>
+    </head>
+    <body style="margin:0;background:#fbf3ea;color:#241813;font-family:Arial,sans-serif;font-size:16px;line-height:1.55;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#fbf3ea;">
+            <tr>
+                <td align="center" style="padding:32px 16px;">
+                    <!--[if mso]><table role="presentation" width="560" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" align="center" style="max-width:560px;text-align:left;background:#ffffff;border:1px solid #f5ded6;border-radius:20px;">
+                        <tr>
+                            <td style="padding:28px 24px;">
+                                <p style="margin:0 0 16px;color:#c41649;font-family:Georgia,serif;font-size:19px;font-weight:bold;">Kumora</p>
+                                <h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:29px;line-height:1.2;">Réinitialisez votre mot de passe</h1>
+                                <p style="margin:0 0 12px;">Bonjour {{ fullname }},</p>
+                                <p style="margin:0;">Choisissez un nouveau mot de passe pour votre compte. Le lien est valable <strong>{{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle') }}</strong>.</p>
+                                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0;">
+                                    <tr>
+                                        <td bgcolor="#c41649" style="border-radius:8px;mso-padding-alt:12px 20px;">
+                                            <a href="{{ url('app_reset_password', {token: resetToken.token}) }}" style="display:inline-block;padding:12px 20px;color:#ffffff;background:#c41649;border-radius:8px;font-size:16px;font-weight:bold;text-decoration:none;">Choisir un nouveau mot de passe</a>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <p style="margin:0 0 12px;padding-top:16px;border-top:1px solid #f5ded6;color:#66544c;font-size:14px;">Si vous n’avez pas demandé cette réinitialisation, vous pouvez ignorer ce message. Votre mot de passe restera le même.</p>
+                                <p style="margin:0;color:#66544c;font-size:14px;">Kumora, le partage de fichiers de Camélia Studio</p>
+                            </td>
+                        </tr>
+                    </table>
+                    <!--[if mso]></td></tr></table><![endif]-->
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>
