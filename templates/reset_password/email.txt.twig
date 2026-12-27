@@ -1,0 +1,9 @@
+Bonjour {{ fullname }},
+
+Choisissez un nouveau mot de passe pour votre compte Kumora. Le lien est valable {{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle') }}.
+
+{{ url('app_reset_password', {token: resetToken.token}) }}
+
+Si vous n’avez pas demandé cette réinitialisation, vous pouvez ignorer ce message. Votre mot de passe restera le même.
+
+Kumora, le partage de fichiers de Camélia Studio

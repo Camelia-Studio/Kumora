@@ -163,9 +163,11 @@ class ResetPasswordController extends AbstractController
         $email = (new TemplatedEmail())
             ->from(new Address($this->fromAddress, $this->fromName))
             ->to((string) $user->getEmail())
-            ->subject('Kumora - Votre demande de réinitialisation de mot de passe')
+            ->subject('Réinitialisation de votre mot de passe Kumora')
             ->htmlTemplate('reset_password/email.html.twig')
+            ->textTemplate('reset_password/email.txt.twig')
             ->context([
+                'fullname' => $user->getFullname(),
                 'resetToken' => $resetToken,
             ])
         ;
