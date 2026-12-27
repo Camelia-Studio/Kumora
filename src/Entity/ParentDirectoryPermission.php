@@ -18,10 +18,11 @@ class ParentDirectoryPermission
     #[ORM\ManyToOne(inversedBy: 'parentDirectoryPermissions')]
     private ?AccessGroup $role = null;
 
-    #[ORM\Column]
+    // « read » et « write » sont des mots réservés de MySQL : les accents graves font échapper ces noms par Doctrine
+    #[ORM\Column(name: '`read`')]
     private ?bool $read = null;
 
-    #[ORM\Column]
+    #[ORM\Column(name: '`write`')]
     private ?bool $write = null;
 
     #[ORM\ManyToOne(inversedBy: 'parentDirectoryPermissions')]

@@ -26,8 +26,10 @@ class ParentDirectory
     #[ORM\ManyToOne(inversedBy: 'parentDirectories')]
     private ?AccessGroup $ownerRole = null;
 
+    /**
+     * Nul si le compte a été supprimé.
+     */
     #[ORM\ManyToOne(inversedBy: 'parentDirectories')]
-    #[ORM\JoinColumn(nullable: false)]
     private ?User $userCreated = null;
 
     #[ORM\Column]

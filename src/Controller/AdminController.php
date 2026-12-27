@@ -122,8 +122,7 @@ class AdminController extends AbstractController
             return $this->redirectToRoute('app_admin_user_index');
         }
 
-        $this->entityManager->remove($user);
-        $this->entityManager->flush();
+        $this->userRepository->delete($user);
 
         $this->addFlash('success', 'L\'utilisateur a bien été supprimé !');
         return $this->redirectToRoute('app_admin_user_index');
