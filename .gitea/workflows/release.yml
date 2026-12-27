@@ -14,7 +14,7 @@ jobs:
     uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.3.0
     with:
       php_version: '8.2'
-      framework: none
+      mysql_image: mysql:8.4
 
   package:
     needs: quality
@@ -38,7 +38,6 @@ jobs:
       app_name: kumora
       site_dir: kumora
       data_dir: kumora_data
-      sqlite_database: kumora.db
     secrets:
       HOST: ${{ secrets.HOST }}
       USERNAME: ${{ secrets.USERNAME }}

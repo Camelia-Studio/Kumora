@@ -6,9 +6,11 @@ doctrine:
         types:
             uuid: Symfony\Bridge\Doctrine\Types\UuidType
 
-        # IMPORTANT: You MUST configure your server version,
-        # either here or in the DATABASE_URL env var (see .env file)
-        #server_version: '16'
+        # Les droits se retrouvent par le nom du dossier : la collation par défaut de MySQL confondrait
+        # « Ecole », « école » et « École », et utf8mb4_bin ignorerait les espaces à la fin d'un nom.
+        default_table_options:
+            charset: utf8mb4
+            collation: utf8mb4_0900_bin
 
         profiling_collect_backtrace: '%kernel.debug%'
         use_savepoints: true

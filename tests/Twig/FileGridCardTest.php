@@ -8,8 +8,7 @@ use App\Entity\AccessGroup;
 use App\Entity\ParentDirectory;
 use App\Entity\ParentDirectoryPermission;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
+use App\Tests\DatabaseTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -18,6 +17,7 @@ use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 
 final class FileGridCardTest extends KernelTestCase
 {
+    use DatabaseTrait;
     use InteractsWithTwigComponents;
 
     private User $owner;
@@ -26,8 +26,7 @@ final class FileGridCardTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        (new SchemaTool($entityManager))->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
+        $entityManager = self::resetDatabase();
 
         $board = (new AccessGroup())->setName('Conseil')->setPosition(1);
         $members = (new AccessGroup())->setName('Membre')->setPosition(50);

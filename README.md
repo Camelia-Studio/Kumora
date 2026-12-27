@@ -64,7 +64,7 @@ Kumora est une application web de stockage et de partage de fichiers conçue sp�
 ### Backend
 - **Framework** : Symfony 7.4
 - **PHP** : Version 8.2+
-- **Base de données** : SQLite (configurable pour PostgreSQL/MySQL)
+- **Base de données** : MySQL 8 (pas MariaDB, qui n'a pas la collation `utf8mb4_0900_bin`)
 - **ORM** : Doctrine ORM 3.5
 - **Stockage** : League Flysystem 3.x
 
@@ -82,7 +82,8 @@ Kumora est une application web de stockage et de partage de fichiers conçue sp�
 ## 📦 Installation
 
 ### Prérequis
-- PHP 8.2 ou supérieur
+- PHP 8.2 ou supérieur, avec l'extension `pdo_mysql`
+- MySQL 8
 - Composer
 - CLI Symfony
 
@@ -107,8 +108,10 @@ cp .env .env.local
 
 4. **Initialiser la base de données**
 ```bash
+php bin/console doctrine:database:create --if-not-exists
 php bin/console doctrine:migrations:migrate
 ```
+Si `DATA_DIR` contient une base SQLite `kumora.db` à jour (version 1.3.1 ou 1.4), ses données sont reprises.
 
 5. **Compiler les assets** (en production uniquement)
 ```bash
@@ -128,11 +131,11 @@ symfony serve
 # URL publique du site, sous-dossier compris (en local : http://localhost:8000)
 DEFAULT_URI=https://cila.camelia-studio.org/kumora
 
-# Dossier de toutes les données : kumora.db, uploads/ (fichiers des membres), avatars/
+# Dossier des fichiers : uploads/ (fichiers des membres), avatars/
 DATA_DIR="%kernel.project_dir%/data"
 
-# Base de données, dans DATA_DIR par défaut
-DATABASE_URL="sqlite:///%env(resolve:DATA_DIR)%/kumora.db"
+# Base MySQL. Encoder les caractères spéciaux du mot de passe (@ devient %40)
+KUMORA_DATABASE_URL="mysql://utilisateur:mot-de-passe@127.0.0.1:3306/kumora?serverVersion=8.4.13&charset=utf8mb4"
 
 # Mailer (pour réinitialisation mot de passe)
 MAILER_DSN=smtp://localhost:1025
@@ -142,7 +145,7 @@ MAILER_FROM_ADDRESS=contact@camelia-studio.org
 MAILER_FROM_NAME="Camélia Studio"
 ```
 
-Sur une installation locale antérieure à `DATA_DIR`, déplacer `var/data.db` vers `data/kumora.db`, `uploads/` vers `data/uploads/` et `public/uploads/avatars/` vers `data/avatars/`.
+Les tables utilisent la collation `utf8mb4_0900_bin`, quelle que soit celle de la base : les droits se retrouvent par le nom du dossier, et « Ecole », « ecole » et « École » doivent rester distincts. La préciser dans chaque migration qui crée une table.
 
 ### Déploiement dans un sous-dossier
 
@@ -157,24 +160,29 @@ Dans **Paramètres > Actions** du dépôt :
 - secrets `HOST`, `USERNAME` et `PASSWORD` : accès FTP ;
 - variable `DEPLOY_MODE` : `deploy` pour mettre en ligne à chaque tag. Absente, le déploiement est un passage à blanc, qui ne modifie rien.
 
-Chaque déploiement remplace **tout** le dossier `kumora` du serveur, sauf `.env.local`. Les données sont donc à côté, dans `kumora_data`, auquel il ne touche pas : tout nouveau fichier à conserver doit être enregistré dans `DATA_DIR`. La base y est copiée dans `backup/` avant les migrations, qui doivent rester compatibles avec la version précédente.
+Chaque déploiement remplace **tout** le dossier `kumora` du serveur, sauf `.env.local`. Les données sont donc à côté, dans `kumora_data`, auquel il ne touche pas : tout nouveau fichier à conserver doit être enregistré dans `DATA_DIR`.
 
-Passage de la 1.1.3, installée à la main, à cette organisation :
+**Le déploiement ne sauvegarde pas la base MySQL.** En exporter une copie avant de publier une version qui contient une migration. Les migrations doivent rester compatibles avec la version précédente.
 
-1. pousser le tag sans définir `DEPLOY_MODE` : la release est publiée, et le job de déploiement échoue sans rien modifier, car `kumora_data` n'existe pas encore ;
-2. télécharger une copie de `var/data.db`, `uploads/` et `public/uploads/avatars/` ;
-3. par FTP, créer `kumora_data` à côté de `kumora`, avec les droits `775` et un `.htaccess` contenant `Require all denied` ;
-4. déplacer `kumora/var/data.db` vers `kumora_data/kumora.db` et, dans `kumora/.env.local`, définir :
+#### Passage de SQLite à MySQL
+
+À faire une seule fois, depuis la 1.4. Les données de `kumora_data/kumora.db` sont copiées dans MySQL pendant le déploiement, puis relues et comparées. Au moindre écart, le déploiement s'arrête et l'ancienne version reste en ligne. La base SQLite n'est jamais modifiée.
+
+1. Chez l'hébergeur, créer une base MySQL vide.
+2. Dans `kumora/.env.local`, ajouter `KUMORA_DATABASE_URL`, supprimer `DATABASE_URL` et garder `DATA_DIR` :
 
    ```env
    DATA_DIR="%kernel.project_dir%/../kumora_data"
-   DATABASE_URL="sqlite:///%kernel.project_dir%/../kumora_data/kumora.db"
+   KUMORA_DATABASE_URL="mysql://utilisateur:mot-de-passe@serveur:3306/base?serverVersion=8.4.13&charset=utf8mb4"
    ```
 
-   La 1.1.3 ne connaît pas `DATA_DIR`, mais utilise aussitôt cette base ;
-5. lancer `Deploy` en `dry-run` et vérifier qu'il n'annonce pas d'erreur ;
-6. déplacer `kumora/uploads` vers `kumora_data/uploads` et `kumora/public/uploads/avatars` vers `kumora_data/avatars`, puis lancer aussitôt `Deploy` en `deploy` : d'ici la fin du déploiement, les fichiers n'apparaissent plus sur le site ;
-7. vérifier le site, puis définir `DEPLOY_MODE` à `deploy`.
+   La version en ligne ignore la nouvelle variable et retrouve sa base SQLite grâce à `DATA_DIR`. Vérifier aussitôt que le site fonctionne.
+3. Prévenir les membres : ce qu'ils changent entre la copie des données et la mise en ligne serait perdu.
+4. Lancer `Deploy` en `clean-old`, pour que cet intervalle dure quelques secondes au lieu d'une dizaine de minutes.
+5. Pousser le tag. Le journal du job `Deploy` doit afficher « lignes reprises et vérifiées » pour chaque table.
+6. Vérifier la connexion, les dossiers et leurs permissions.
+
+Si le déploiement échoue après avoir créé les tables, il suffit de corriger la cause et de le relancer. Pour revenir à SQLite après la mise en ligne, remettre `kumora_old` à la place de `kumora` et restaurer son `.htaccess` depuis `.htaccess.original` : ce qui a été enregistré dans MySQL entre-temps est perdu. Garder `kumora.db` tant que ce retour doit rester possible.
 
 ### Configuration des groupes d'accès
 
@@ -263,8 +271,12 @@ composer cs-fix
 # Refactoring automatique
 composer rector
 
+# Base de test jetable : l'image officielle crée elle-même app_test, que les tests vident à chaque fois
+docker run -d --rm --name kumora-test -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_USER=app -e MYSQL_PASSWORD=app -e MYSQL_DATABASE=app_test mysql:8.4
+php bin/console doctrine:migrations:migrate --env=test --no-interaction
+
 # Tests
-composer test
+vendor/bin/phpunit
 ```
 
 ---

@@ -5,22 +5,22 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
+use App\Tests\DatabaseTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
 final class ResetPasswordEmailTest extends WebTestCase
 {
+    use DatabaseTrait;
+
     public function testEmailIsSentFromTheConfiguredAddress(): void
     {
         $client = self::createClient();
-        // La base SQLite en mémoire disparaît si le noyau redémarre
+        // Garde le même EntityManager d'une requête à l'autre
         $client->disableReboot();
 
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        (new SchemaTool($entityManager))->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
+        $entityManager = self::resetDatabase();
         $entityManager->persist(
             (new User())
                 ->setEmail('membre@example.org')

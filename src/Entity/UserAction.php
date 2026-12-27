@@ -38,16 +38,17 @@ class UserAction
     #[ORM\Column(length: 50)]
     private ?string $actionType = null;
 
-    #[ORM\Column(length: 500)]
+    // Du texte sans limite : ces champs contiennent des chemins, et MySQL refuse une valeur trop longue
+    #[ORM\Column(type: Types::TEXT)]
     private ?string $description = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $targetPath = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $oldValue = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $newValue = null;
 
     #[ORM\Column(type: Types::JSON, nullable: true)]

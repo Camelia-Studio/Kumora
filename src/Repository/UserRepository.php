@@ -40,7 +40,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     }
 
     /**
-     * Supprime le compte sans laisser de référence vers lui : SQLite ne vérifie pas les clés étrangères.
+     * Supprime le compte et les références vers lui, que les clés étrangères protègent.
      * Ses dossiers et ses actions restent, sans auteur, et n'ouvrent de droits à personne d'autre.
      */
     public function delete(User $user): void
