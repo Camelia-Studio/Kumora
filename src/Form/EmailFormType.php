@@ -19,6 +19,7 @@ class EmailFormType extends AbstractType
         $builder
             ->add('email', EmailType::class, [
                 'label' => 'Nouvelle adresse email',
+                'empty_data' => '',
                 'attr' => [
                     'placeholder' => 'Nouvelle adresse email',
                     'autocomplete' => 'new-email',

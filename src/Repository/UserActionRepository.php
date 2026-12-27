@@ -45,7 +45,7 @@ class UserActionRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('ua')
             ->andWhere('ua.user = :user')
             ->setParameter('user', $user)
-            ->orderBy('ua.createdAt', 'DESC')
+            ->orderBy('ua.createdAt', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -61,7 +61,7 @@ class UserActionRepository extends ServiceEntityRepository
             ->andWhere('ua.actionType = :actionType')
             ->setParameter('user', $user)
             ->setParameter('actionType', $actionType)
-            ->orderBy('ua.createdAt', 'DESC')
+            ->orderBy('ua.createdAt', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -87,7 +87,7 @@ class UserActionRepository extends ServiceEntityRepository
             ->andWhere('ua.user = :user')
             ->setParameter('user', $user)
             ->groupBy('ua.actionType')
-            ->orderBy('count', 'DESC')
+            ->orderBy('count', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
 
@@ -104,7 +104,7 @@ class UserActionRepository extends ServiceEntityRepository
         $result = $this->createQueryBuilder('ua')
             ->select('ua.actionType, COUNT(ua.id) as count')
             ->groupBy('ua.actionType')
-            ->orderBy('count', 'DESC')
+            ->orderBy('count', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
 
@@ -125,7 +125,7 @@ class UserActionRepository extends ServiceEntityRepository
             ->select('ua.createdAt')
             ->where('ua.createdAt >= :since')
             ->setParameter('since', $since)
-            ->orderBy('ua.createdAt', 'ASC')
+            ->orderBy('ua.createdAt', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -153,7 +153,7 @@ class UserActionRepository extends ServiceEntityRepository
             ->select('u.fullname, u.email, COUNT(ua.id) as actionCount')
             ->join('ua.user', 'u')
             ->groupBy('ua.user')
-            ->orderBy('actionCount', 'DESC')
+            ->orderBy('actionCount', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -171,7 +171,7 @@ class UserActionRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('ua')
             ->leftJoin('ua.user', 'u')
-            ->orderBy('ua.createdAt', 'DESC')
+            ->orderBy('ua.createdAt', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

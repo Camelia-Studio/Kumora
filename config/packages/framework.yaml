@@ -3,6 +3,8 @@ framework:
     secret: '%env(APP_SECRET)%'
     # Note that the session will be started ONLY if you read or write from it.
     session:
+        # Les sites de l'association partagent le même domaine : chacun a son cookie
+        name: KUMORASESSID
         cookie_lifetime: 86400
         gc_maxlifetime: 86400
 

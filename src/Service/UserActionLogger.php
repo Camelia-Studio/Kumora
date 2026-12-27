@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\ParentDirectory;
 use App\Entity\User;
 use App\Entity\UserAction;
 use App\Repository\ParentDirectoryRepository;
@@ -41,7 +42,7 @@ class UserActionLogger
 
             // Stocker si c'est un dossier public ou non
             // Si pas de ParentDirectory, considérer comme public (dossier normal, pas de partage)
-            $metadata['is_public'] = null === $parentDir || $parentDir->isPublic();
+            $metadata['is_public'] = !$parentDir instanceof ParentDirectory || $parentDir->isPublic();
         } else {
             // Actions sans targetPath (ex: changements de permissions) sont considérées publiques
             $metadata['is_public'] = true;
@@ -86,7 +87,7 @@ class UserActionLogger
         $metadata = [];
         $isPrivate = $this->isPrivateAction($filePath);
 
-        if (null !== $uploadedFile && !$isPrivate) {
+        if ($uploadedFile instanceof UploadedFile && !$isPrivate) {
             // Informations sûres de l'UploadedFile
             $metadata["original_name"] = $uploadedFile->getClientOriginalName();
             $metadata["mime_type"] = $uploadedFile->getClientMimeType();
@@ -336,7 +337,7 @@ class UserActionLogger
 
         $parentDir = $this->parentDirectoryRepository->findClosest($path);
 
-        if (null === $parentDir) {
+        if (!$parentDir instanceof ParentDirectory) {
             return true;
         }
 

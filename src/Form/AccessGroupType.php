@@ -24,6 +24,7 @@ class AccessGroupType extends AbstractType
             ->add('image', UrlType::class, [
                 'label' => 'Lien vers l\'image',
                 'required' => false,
+                'default_protocol' => 'http',
             ])
         ;
     }

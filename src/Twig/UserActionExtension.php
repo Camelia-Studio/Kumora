@@ -5,20 +5,11 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Entity\UserAction;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFilter;
+use Twig\Attribute\AsTwigFilter;
 
-class UserActionExtension extends AbstractExtension
+class UserActionExtension
 {
-    public function getFilters(): array
-    {
-        return [
-            new TwigFilter('action_icon', $this->getActionIcon(...)),
-            new TwigFilter('action_color', $this->getActionColor(...)),
-            new TwigFilter('time_diff', $this->getTimeDiff(...)),
-        ];
-    }
-
+    #[AsTwigFilter(name: 'action_icon')]
     public function getActionIcon(string $actionType): string
     {
         return match ($actionType) {
@@ -32,6 +23,7 @@ class UserActionExtension extends AbstractExtension
         };
     }
 
+    #[AsTwigFilter(name: 'action_color')]
     public function getActionColor(string $actionType): string
     {
         return match ($actionType) {
@@ -44,6 +36,7 @@ class UserActionExtension extends AbstractExtension
         };
     }
 
+    #[AsTwigFilter(name: 'time_diff')]
     public function getTimeDiff(\DateTimeInterface|int $date): string
     {
         $now = new \DateTimeImmutable();

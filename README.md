@@ -24,7 +24,7 @@ Kumora est une application web de stockage et de partage de fichiers conçue sp�
 - **Sécurité** : Système d'authentification robuste et gestion des permissions par groupes
 - **Simplicité** : Interface intuitive et responsive, optimisée mobile
 - **Flexibilité** : Système de groupes d'accès configurable selon les besoins de l'association
-- **Moderne** : Basé sur Symfony 7.2 avec les dernières technologies web
+- **Moderne** : Basé sur Symfony 7.4 avec les dernières technologies web
 
 ## ✨ Fonctionnalités
 
@@ -62,7 +62,7 @@ Kumora est une application web de stockage et de partage de fichiers conçue sp�
 ## 🛠️ Technologies
 
 ### Backend
-- **Framework** : Symfony 7.2
+- **Framework** : Symfony 7.4
 - **PHP** : Version 8.2+
 - **Base de données** : SQLite (configurable pour PostgreSQL/MySQL)
 - **ORM** : Doctrine ORM 3.5

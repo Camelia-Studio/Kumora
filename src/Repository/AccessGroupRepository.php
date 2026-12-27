@@ -21,7 +21,7 @@ class AccessGroupRepository extends ServiceEntityRepository
     public function getHighestRole(): AccessGroup
     {
         $qb = $this->createQueryBuilder('a');
-        $accessGroup = $qb->orderBy('a.position', 'ASC')->setMaxResults(1)->getQuery()->getOneOrNullResult();
+        $accessGroup = $qb->orderBy('a.position', \SortDirection::Ascending)->setMaxResults(1)->getQuery()->getOneOrNullResult();
 
         if (null === $accessGroup) {
             return new AccessGroup();
@@ -33,12 +33,12 @@ class AccessGroupRepository extends ServiceEntityRepository
     public function getSuperiorRole(AccessGroup $accessGroup): ?AccessGroup
     {
         $qb = $this->createQueryBuilder('a');
-        $access = $qb->andWhere('a.position < :position')->setParameter('position', $accessGroup->getPosition())->orderBy('a.position', 'DESC')->setMaxResults(1)->getQuery()->getOneOrNullResult();
+        $access = $qb->andWhere('a.position < :position')->setParameter('position', $accessGroup->getPosition())->orderBy('a.position', \SortDirection::Descending)->setMaxResults(1)->getQuery()->getOneOrNullResult();
 
         return $access ?? $this->createQueryBuilder('a')
             ->andWhere('a.position != :position')
             ->setParameter('position', $accessGroup->getPosition())
-            ->orderBy('a.position', 'DESC')
+            ->orderBy('a.position', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -47,12 +47,12 @@ class AccessGroupRepository extends ServiceEntityRepository
     public function getInferiorRole(AccessGroup $accessGroup): ?AccessGroup
     {
         $qb = $this->createQueryBuilder('a');
-        $access = $qb->andWhere('a.position > :position')->setParameter('position', $accessGroup->getPosition())->orderBy('a.position', 'DESC')->setMaxResults(1)->getQuery()->getOneOrNullResult();
+        $access = $qb->andWhere('a.position > :position')->setParameter('position', $accessGroup->getPosition())->orderBy('a.position', \SortDirection::Descending)->setMaxResults(1)->getQuery()->getOneOrNullResult();
 
         return $access ?? $this->createQueryBuilder('a')
             ->andWhere('a.position != :position')
             ->setParameter('position', $accessGroup->getPosition())
-            ->orderBy('a.position', 'ASC')
+            ->orderBy('a.position', \SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -61,7 +61,7 @@ class AccessGroupRepository extends ServiceEntityRepository
     public function getLowestRole(): AccessGroup
     {
         $qb = $this->createQueryBuilder('a');
-        $accessGroup = $qb->orderBy('a.position', 'DESC')->setMaxResults(1)->getQuery()->getOneOrNullResult();
+        $accessGroup = $qb->orderBy('a.position', \SortDirection::Descending)->setMaxResults(1)->getQuery()->getOneOrNullResult();
 
         if (null === $accessGroup) {
             return new AccessGroup();

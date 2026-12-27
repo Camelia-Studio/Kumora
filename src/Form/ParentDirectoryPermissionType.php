@@ -21,7 +21,7 @@ class ParentDirectoryPermissionType extends AbstractType
                 'label' => 'Groupe d\'accès',
                 'class' => AccessGroup::class,
                 'query_builder' => static fn (AccessGroupRepository $repository) => $repository->createQueryBuilder('a')
-                    ->orderBy('a.position', 'ASC'),
+                    ->orderBy('a.position', \SortDirection::Ascending),
                 'choice_label' => 'name',
             ])
             ->add('read', null, [

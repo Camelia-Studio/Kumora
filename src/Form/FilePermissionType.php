@@ -24,7 +24,7 @@ class FilePermissionType extends AbstractType
                 'class' => AccessGroup::class,
                 'label' => 'Groupe d\'accès minimum',
                 'query_builder' => static fn (AccessGroupRepository $repository) => $repository->createQueryBuilder('a')
-                    ->orderBy('a.position', 'ASC'),
+                    ->orderBy('a.position', \SortDirection::Ascending),
                 'choice_label' => 'name',
             ])
             ->add('typeDossier', ChoiceType::class, [
