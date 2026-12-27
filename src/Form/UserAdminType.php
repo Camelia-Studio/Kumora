@@ -26,11 +26,12 @@ class UserAdminType extends AbstractType
             ])
             ->add('email', EmailType::class, [
                 'label' => 'Adresse email',
+                'empty_data' => '',
             ])
             ->add('accessGroup', EntityType::class, [
                 'label' => 'Groupe d\'accès',
                 'query_builder' => static fn (AccessGroupRepository $repository) => $repository->createQueryBuilder('a')
-                    ->orderBy('a.position', 'ASC'),
+                    ->orderBy('a.position', \SortDirection::Ascending),
                 'choice_label' => 'name',
                 'class' => AccessGroup::class,
             ])
